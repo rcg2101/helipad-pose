@@ -1,3 +1,5 @@
+# Este ficheiro usa o yolo treinado para detetar os 12 vértices do H, faz o PnP e mostra em tempo real a pose e um referencial do H
+
 import time
 import numpy as np
 import cv2 as cv
@@ -6,12 +8,7 @@ from ultralytics import YOLO
 from helipad_pose import estimate_pose
 
 BASE = Path(__file__).resolve().parent
-ROOT = BASE.parents[1]
-MODEL_PATH = ROOT / "runs" / "train" / "y26-1-db-1" / "weights" / "best.pt"
-if not MODEL_PATH.is_file():
-    raise FileNotFoundError(f"Não encontrei os pesos do modelo: {MODEL_PATH}")
-
-model = YOLO(str(MODEL_PATH))
+model = YOLO(BASE.parent.parent / "models" / "best.pt")
 
 cap = cv.VideoCapture(0, cv.CAP_DSHOW)
 cap.set(cv.CAP_PROP_FRAME_WIDTH, 1280)
