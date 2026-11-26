@@ -35,10 +35,10 @@ espera um padrao de **6 x 8 cantos internos** e quadrados de **25 mm**. Para
 usar outro tabuleiro, altere `PATTERN` e `SQUARE` em `calibracao1.py`.
 
 ```powershell
-python src/coelho/calibracao1.py
+python src/pnp/calibracao1.py
 ```
 
-O script guarda `camera.npz` em `src/coelho/`. Os parametros devem ser usados
+O script guarda `camera.npz` em `src/pnp/`. Os parametros devem ser usados
 apenas com a camara e a resolucao correspondentes a calibracao.
 
 ## Executar a pose em tempo real
@@ -46,7 +46,7 @@ apenas com a camara e a resolucao correspondentes a calibracao.
 O script recomendado e `main_webcam.py`:
 
 ```powershell
-python src/coelho/main_webcam.py
+python src/pnp/main_webcam.py
 ```
 
 Este script:
@@ -71,7 +71,7 @@ Como alternativa, `H_neural_pose_e_referencial.py` usa um modelo treinado em
 `runs/train/y26-1-db-1/weights/best.pt` e uma matriz intrinseca aproximada.
 
 ```powershell
-python src/coelho/H_neural_pose_e_referencial.py
+python src/pnp/H_neural_pose_e_referencial.py
 ```
 
 As distancias estimadas neste modo nao devem ser consideradas calibradas:
@@ -98,17 +98,17 @@ fixa. Ajuste `CAMERA_PATH`, `MODEL_PATH` e `IMAGE_PATH` no ficheiro antes de o
 executar:
 
 ```powershell
-python src/coelho/yolo_pose_demo.py
+python src/pnp/yolo_pose_demo.py
 ```
 
-O resultado e guardado em `src/coelho/out_yolo.jpg`.
+O resultado e guardado em `src/pnp/out_yolo.jpg`.
 
 ## Teste sintetico
 
 Para testar a suavizacao sem webcam:
 
 ```powershell
-python src/coelho/test_estimate.py
+python src/pnp/test_estimate.py
 ```
 
 O teste gera trajetorias simuladas, adiciona ruido aos pontos e compara:

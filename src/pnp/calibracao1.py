@@ -17,7 +17,7 @@ objp *= SQUARE   # ADAPTAÇÃO 1: em metros em vez de "unidades de quadrado"
 objpoints = []   # pontos 3D no mundo real
 imgpoints = []   # pontos 2D na imagem
 
-BASE = Path(__file__).resolve().parent        # ...\src\coelho
+BASE = Path(__file__).resolve().parent        # ...\src\pnp
 CALIB_DIR = BASE.parent.parent / "data" / "calib"   # ...\helipad-pose\data\calib
 
 images = sorted(
