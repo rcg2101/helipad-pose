@@ -5,14 +5,14 @@ import cv2 as cv
 from pathlib import Path
 from ultralytics import YOLO
 from collections import deque
-from pose_h_lib import get_candidates, track_viterbi, euler_zyx_deg
+from pose_h_lib import get_candidates, track_viterbi, draw_ned_axes, numeracao_espelhada
 
-# --- Configuração: modelo a usar (nome da pasta em runs/train) ---
+# --- Configuração: modelo a usar (nome da pasta em src/yolo/runs/train) ---
 MODELO = "y26n-2-db-3"
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
-MODEL_PATH = ROOT / "runs" / "train" / MODELO / "weights" / "best.pt"
-CAMERA_NAME = "camera.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
+MODEL_PATH = ROOT / "src" / "yolo" / "runs" / "train" / MODELO / "weights" / "best.pt"
+CAMERA_NAME = "pc_bea.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
 CAMERA_PATH = BASE / CAMERA_NAME
 
 for path in (MODEL_PATH, CAMERA_PATH):
@@ -83,10 +83,11 @@ while True:
     if frame is None:
         break
 
-    # YOLO otimizado com imgsz=320 para máxima velocidade de inferência
-    res = model.predict(frame, imgsz=320, conf=0.25, verbose=False)[0]
+    # YOLO: imgsz=640 = mais preciso (~47 ms em CPU); 320 = ~2x mais rápido mas keypoints piores
+    res = model.predict(frame, imgsz=640, conf=0.25, device="cpu", verbose=False)[0]   # "cpu" ou 0 (GPU, precisa de torch com CUDA)
     out = {"success": False}
-    
+    espelhada = None             # True se o YOLO numerou os 12 pontos ao espelho
+
     if res.keypoints is not None and len(res.boxes) > 0:
         i = int(res.boxes.conf.argmax())
         pts = res.keypoints.xy[i].cpu().numpy().astype(np.float32)
@@ -94,10 +95,11 @@ while True:
         conf = kc[i].cpu().numpy() if kc is not None else np.ones(12, np.float32)
         miss = (pts == 0).all(axis=1)
         pts[miss], conf[miss] = np.nan, 0.0
+        espelhada = numeracao_espelhada(np.where((conf >= 0.5)[:, None], pts, np.nan))
 
         # Desenha os 12 keypoints numerados no ecrã (apenas se show_debug estiver ativo)
         if show_debug:
-            for n, (p, c) in enumerate(zip(pts, conf), start=1):
+            for n, (p, c) in enumerate(zip(pts, conf)):   # índices 0-11, como nas anotações
                 if np.isfinite(p).all():
                     cv.circle(frame, tuple(int(v) for v in p), 4, (0, 255, 0) if c >= 0.5 else (0, 0, 255), -1)
                     cv.putText(frame, str(n), (int(p[0]) + 5, int(p[1]) - 5),
@@ -105,44 +107,33 @@ while True:
 
         # Adiciona os candidatos à janela deslizante (apenas uma vez por frame!)
         window.append(get_candidates(pts, conf, K, dist))
-        
+
         # Aplica o Viterbi para suavizar a trajetória globalmente
-        ch = track_viterbi(list(window), lam=0.02)
+        ch = track_viterbi(list(window), lam=1.0) # penalização por grau de salto
         k = ch[-1] if ch else None
         
         if k is not None and window[-1]:
             c = window[-1][k]
-            
-            # --- Restrição Física Rigorosa ---
-            temp_euler = euler_zyx_deg(c["R"])
-            roll_abs, pitch_abs = abs(temp_euler[0]), abs(temp_euler[1])
-            
-            # Rejeita se ultrapassar 60° de inclinação ou se Z for inferior a 10 cm
-            if roll_abs > 60.0 or pitch_abs > 60.0 or c["tvec"][2] < 0.1:
-                out = {"success": False}
-            else:
-                others = [o["reproj_px"] for j, o in enumerate(window[-1]) if j != k]
-                out = {
-                    "success": True, 
-                    "rvec": c["rvec"], 
-                    "tvec": c["tvec"],
-                    "euler_deg": temp_euler, 
-                    "reproj_px": c["reproj_px"],
-                    "alt_reproj_px": others[0] if others else None,
-                    "n_valid": int(np.sum(np.isfinite(pts).all(axis=1) & (conf >= 0.5)))
-                }
+            others = [o["reproj_px"] for j, o in enumerate(window[-1]) if j != k]
+            out = {
+                **c,                     # rvec, tvec, R, attitude_deg, position_ned_m, altitude_m
+                "success": True,
+                "alt_reproj_px": others[0] if others else None,
+                "n_valid": int(np.sum(np.isfinite(pts).all(axis=1) & (conf >= 0.5)))
+            }
     else:
         window.clear()
 
     # Informação textual no painel superior
     if out["success"]:
         if show_debug:
-            cv.drawFrameAxes(frame, K, dist, out["rvec"], out["tvec"], 0.03)
-            
-        x, y, z = out["tvec"]
-        roll, pitch, yaw = out["euler_deg"]
-        put(frame, f"X {x*100:+7.1f} cm   Y {y*100:+7.1f} cm   Z {z*100:+7.1f} cm", 0)
-        put(frame, f"Roll {roll:+6.1f}   Pitch {pitch:+6.1f}   Yaw {yaw:+6.1f} (graus)", 1)
+            draw_ned_axes(frame, K, dist, out["rvec"], out["tvec"], 0.03)
+
+        # Pose da câmara em relação ao heliponto (NED) e atitude da câmara (FRD)
+        n_, e_, d_ = out["position_ned_m"]
+        roll, pitch, yaw = out["attitude_deg"]
+        put(frame, f"N {n_*100:+7.1f}  E {e_*100:+7.1f}  D {d_*100:+7.1f} cm   Alt {out['altitude_m']*100:5.1f} cm", 0)
+        put(frame, f"Roll {roll:+6.1f}  Pitch {pitch:+6.1f}  Yaw {yaw:+6.1f} (graus)", 1)
         put(frame, f"Reproj {out['reproj_px']:.2f} px   Pontos {out['n_valid']}/12", 2)
         
         alt = out["alt_reproj_px"]
@@ -150,6 +141,9 @@ while True:
             put(frame, "POSE AMBIGUA", 3, (0, 165, 255))
     else:
         put(frame, "H nao detetado / Fora de limite", 0, (0, 0, 255))
+    if espelhada:
+        # Nenhuma pose com a câmara acima do H explica estes pontos (seria a câmara 'atrás' do papel)
+        put(frame, "NUMERACAO ESPELHADA (YOLO) - pose rejeitada", 4, (0, 0, 255))
 
     # Rodapé de controlo no ecrã
     status_debug = "ON" if show_debug else "OFF"

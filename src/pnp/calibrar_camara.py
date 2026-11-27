@@ -5,9 +5,9 @@ from pathlib import Path
 # --- Configuração: uma pasta de fotos e um .npz por câmara ---
 # Pasta com as fotos do tabuleiro, relativa a helipad-pose/data
 # (ex.: "calib/pc_rodrigo" -> helipad-pose/data/calib/pc_rodrigo)
-CALIB_FOLDER = "calib"
+CALIB_FOLDER = "calib/pc_bea"
 # Nome do ficheiro onde é guardada a calibração (fica em src/pnp)
-CAMERA_NAME = "camera.npz"
+CAMERA_NAME = "pc_bea.npz"
 
 # Critério de paragem do refinamento sub-pixel
 criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.001)

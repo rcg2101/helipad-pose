@@ -6,7 +6,7 @@ from ultralytics import YOLO
 ROOT = Path(__file__).resolve().parents[2]
 
 DATA_YAML = ROOT / "data" / "dataset_v3" / "data.yaml" # path para o yaml
-PROJECT = ROOT / "runs" / "train"                      # path para salvar os resultados do treino
+PROJECT = ROOT / "src" / "yolo" / "runs" / "train"                      # path para salvar os resultados do treino
 MODEL_PATH = ROOT / "src" / "yolo" / "pretrained" / "yolo26n-pose.pt" # pesos base
 RUN_NAME = "y26n-7-db-2" # nome do run: modelo-num-basededados-num
 

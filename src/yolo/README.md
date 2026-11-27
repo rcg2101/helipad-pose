@@ -8,16 +8,12 @@ calcular a pose.
 
 | Ficheiro / pasta | Para que serve |
 |---|---|
-| `train_pose.py` | Treina um modelo a partir de pesos pré-treinados. |
-| `predict_pose.py` | Inferência com um modelo treinado (webcam, vídeo ou imagem). |
+| `train_yolo.py` | Treina um modelo a partir de pesos pré-treinados. |
+| `predict_yolo.py` | Inferência com um modelo treinado (webcam, vídeo ou imagem). |
 | `pretrained/` | Pesos base da Ultralytics, sem treino neste projeto. |
+| `runs/train/<run>/` | Cada treino: `weights/best.pt`, `weights/last.pt`, métricas, gráficos e `args.yaml`. |
+| `runs/predict/<run>/` | Imagens e vídeos anotados pelo `predict_yolo.py` (não vão para o git). |
 | `arquivo/` | Scripts antigos ou experimentais. Não fazem parte do fluxo e podem já não funcionar. |
-
-Os resultados não ficam nesta pasta, mas na raiz do repositório:
-
-- `runs/train/<run>/`: cada treino, com `weights/best.pt`, `weights/last.pt`,
-  métricas, gráficos e `args.yaml`;
-- `runs/predict/<run>/`: imagens e vídeos anotados pelo `predict_pose.py`.
 
 ## Pesos pré-treinados (`pretrained/`)
 
@@ -51,23 +47,23 @@ modelos treinados com o mesmo dataset.
 
 ## Treinar
 
-Os passos estão nos comentários do início de `train_pose.py`. Lá escolhes o
+Os passos estão nos comentários do início de `train_yolo.py`. Lá escolhes o
 dataset (`DATA_YAML`), os pesos base (`MODEL_PATH`) e o nome do run
 (`RUN_NAME`). Depois, corre:
 
 ```powershell
-python src/yolo/train_pose.py
+python src/yolo/train_yolo.py
 ```
 
 Se a pasta do run já existir, o script não arranca, para não apagar resultados.
 
 ## Inferência
 
-No topo de `predict_pose.py`, escolhe o `modelo` (o nome da pasta em
+No topo de `predict_yolo.py`, escolhe o `modelo` (o nome da pasta em
 `runs/train`) e a `SOURCE` (webcam, vídeo ou imagem). Depois, corre:
 
 ```powershell
-python src/yolo/predict_pose.py
+python src/yolo/predict_yolo.py
 ```
 
 O resultado fica em `runs/predict/<modelo>_<imgsz>_<conf>_<maxdet>_<index>/`.

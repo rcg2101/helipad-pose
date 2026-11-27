@@ -5,7 +5,7 @@ from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parents[2]
 modelo = "y26n-1-db-3"
-MODEL_PATH = ROOT / "runs" / "train" / modelo / "weights" / "best.pt" # selecionar o modelo que quero
+MODEL_PATH = ROOT / "src" / "yolo" / "runs" / "train" / modelo / "weights" / "best.pt" # selecionar o modelo que quero
 
 # ---------------------------------------Preencher as variáveis abaixo---------------------------------------
 # 3 opções de SOURCE: webcam, vídeo ou imagem. Descomentar a desejada.
@@ -25,7 +25,7 @@ SHOW = True # mostrar a imagem com as detecções
 SAVE = True # salvar a imagem com as detecções
 DEVICE = "cpu" # dispositivo para executar o modelo (None para usar o dispositivo padrão), pode ser "cpu" ou "cuda:0" para GPU
 
-PROJECT = ROOT / "runs" / "predict"
+PROJECT = ROOT / "src" / "yolo" / "runs" / "predict"
 # RUN_NAME fica automaticamente, por exemplo, y26-1-db-1_1024_025_1_v1 
 # ou seja, nome do modelo + tamanho da imagem + confiança + max detecções + indice para n haver overwrite. 
 # index atualizo manualmente

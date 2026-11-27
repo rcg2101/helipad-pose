@@ -2,14 +2,14 @@ import numpy as np
 import cv2 as cv
 from pathlib import Path
 from ultralytics import YOLO
-from pose_h_lib import estimate_pose
+from pose_h_lib import estimate_pose, draw_ned_axes
 
-# --- Configuração: modelo a usar (nome da pasta em runs/train) ---
+# --- Configuração: modelo a usar (nome da pasta em src/yolo/runs/train) ---
 MODELO = "y26n-2-db-3"
 CAMERA_NAME = "camera.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
-MODEL_PATH = ROOT / "runs" / "train" / MODELO / "weights" / "best.pt"
+MODEL_PATH = ROOT / "src" / "yolo" / "runs" / "train" / MODELO / "weights" / "best.pt"
 CAMERA_PATH = BASE / CAMERA_NAME
 IMAGE_PATH = ROOT / "data" / "teste_beta" / "H_teste_1.png"   # imagem a analisar
 
@@ -51,9 +51,11 @@ print("pontos válidos:", int((conf >= 0.5).sum()), "/ 12")
 out = estimate_pose(pts, conf, K, dist)
 print({k: v for k, v in out.items() if k in
        ("success", "n_valid", "reproj_px", "alt_reproj_px")})
+if out["espelhada"]:
+    print("AVISO: o YOLO numerou os pontos ao espelho; nenhuma pose com a câmara acima do H os explica")
 
 # ---- desenho: pontos numerados + eixos ----
-for n, (p, c) in enumerate(zip(pts, conf), start=1):
+for n, (p, c) in enumerate(zip(pts, conf)):   # índices 0-11, como nas anotações
     if np.isfinite(p).all():
         cv.circle(img, tuple(int(v) for v in p), 5,
                   (0, 255, 0) if c >= 0.5 else (0, 0, 255), -1)
@@ -61,8 +63,9 @@ for n, (p, c) in enumerate(zip(pts, conf), start=1):
                    cv.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2)
 
 if out["success"]:
-    cv.drawFrameAxes(img, K, dist, out["rvec"], out["tvec"], 0.03)   # eixos de 3 cm
-    print("t (m):", out["tvec"])
-    print("roll, pitch, yaw (°):", out["euler_deg"])
+    draw_ned_axes(img, K, dist, out["rvec"], out["tvec"], 0.03)   # eixos N/E/D de 3 cm
+    print("posição da câmara N, E, D (m):", out["position_ned_m"])
+    print("altitude (m):", round(out["altitude_m"], 4))
+    print("roll, pitch, yaw da câmara (°):", out["attitude_deg"])
 
 cv.imwrite(str(BASE / "out_yolo.jpg"), img)

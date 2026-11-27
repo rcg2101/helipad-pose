@@ -5,8 +5,9 @@ data/dataset/*
 !data/dataset/data.yaml
 data/dataset_v2/*
 !data/dataset_v2/data.yaml
-runs/*
-!runs/train
+src/yolo/runs/*
+!src/yolo/runs/train
+src/pnp/debug_pose/out/
 #*.pt
 __pycache__/
 .ipynb_checkpoints/

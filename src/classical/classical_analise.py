@@ -2,15 +2,16 @@
 """Deteção clássica do H e visualização das fases intermédias.
 
 Como correr a partir da raiz do projeto:
-    python src/classical/arquivo/classical_h_original.py image data/teste_beta/H_teste_1.png
-    python src/classical/arquivo/classical_h_original.py image data/teste_beta/H_teste_1.png --save-dir classical_out
-    python src/classical/arquivo/classical_h_original.py image data/dataset/images/val
-    python src/classical/arquivo/classical_h_original.py video --source 0
-    python src/classical/arquivo/classical_h_original.py video --source data/caminho/relativo/para/video.mp4
+    python src/classical/classical_analise.py image data/teste_beta/H_teste_1.png
+    python src/classical/classical_analise.py image data/teste_beta/H_teste_1.png --save-dir classical_out
+    python src/classical/classical_analise.py image data/dataset/images/val
+    python src/classical/classical_analise.py video --source 0
+    python src/classical/classical_analise.py video --source data/caminho/relativo/para/video.mp4
 
 Os mosaicos das imagens são guardados por omissão em
-    src/classical/arquivo/classical_out/
-Para escolher outra pasta, acrescentar `--save-dir caminho/relativo/para/pasta`.
+    src/classical/classical_out/
+Para escolher outra pasta, acrescentar `--save-dir pasta`; um caminho relativo
+é sempre relativo a src/classical/ (ex.: `--save-dir classical_out/teste`).
 Na janela: m/0 mostra o mosaico, 1-9 seleciona fases, [/ ] percorre todas as
 fases e q fecha. A webcam/vídeo é apenas visualizada, não é gravada.
 
@@ -51,7 +52,8 @@ H_POINTS = np.array(
     dtype=np.float32,
 )
 IMAGE_EXTENSIONS = {".bmp", ".jpeg", ".jpg", ".png", ".tif", ".tiff"}
-DEFAULT_OUTPUT = Path(__file__).resolve().parent / "classical_out"
+CLASSICAL_DIR = Path(__file__).resolve().parent   # src/classical
+DEFAULT_OUTPUT = CLASSICAL_DIR / "classical_out"
 
 
 def _odd(value):
@@ -581,7 +583,10 @@ def show_images(args):
     if not files:
         raise FileNotFoundError("Não foram encontradas imagens nos caminhos indicados.")
 
+    # Caminhos relativos ficam sempre dentro de src/classical, venha de onde vier o comando
     save_dir = Path(args.save_dir)
+    if not save_dir.is_absolute():
+        save_dir = CLASSICAL_DIR / save_dir
     if save_dir:
         save_dir.mkdir(parents=True, exist_ok=True)
 

@@ -1,29 +1,70 @@
-# Deteção clássica do H
+# Deteção clássica do H (OpenCV)
 
-`classical_h.py` abre diretamente a webcam 0, sem argumentos de terminal:
+Deteta o H e os seus 12 vértices sem redes neuronais: binariza a imagem,
+encontra o anel e o contorno do H e ajusta uma homografia a um modelo do H.
+Serve de comparação com o [YOLO Pose](../yolo/README.md).
+
+## Ficheiros
+
+| Ficheiro / pasta | Para que serve |
+|---|---|
+| `classical_webcam.py` | **Script principal.** Deteção em tempo real na webcam, só com a máscara adaptativa larga. |
+| `classical_analise.py` | Ferramenta de análise: compara 3 máscaras e mostra todas as fases, em imagens, pastas ou vídeo. |
+| `classical_passo_a_passo.py` | Percorre as etapas numa imagem, uma de cada vez, para perceber o pipeline. |
+| `classical_out/` | Mosaicos e imagens gravados pelos scripts acima. |
+| `arquivo/` | Versões antigas. Não fazem parte do fluxo e podem já não funcionar. |
+
+Os três scripts usam o mesmo algoritmo de deteção. Diferem na entrada, no
+número de máscaras e na visualização.
+
+## Pipeline
+
+1. Converte a imagem para cinzento e aplica um desfoque ligeiro.
+2. Binariza com limiar adaptativo, para que a tinta escura fique a branco.
+3. Procura o anel (uma elipse) e, dentro dele, o contorno do H. Se não
+   encontrar o anel, procura o H isolado.
+4. Ajusta uma homografia entre os 12 vértices do modelo e o contorno, e escolhe
+   a orientação em que o topo do H aponta mais para cima.
+5. Aceita a deteção se a IoU entre o H previsto e o real passar o mínimo.
+
+## 1. Webcam (`classical_webcam.py`)
 
 ```powershell
-python src\classical\classical_h.py
+python src/classical/classical_webcam.py
 ```
 
-O programa usa uma única máscara adaptativa larga invertida para tinta escura, mostra o
-resultado com os 12 vértices e apresenta os FPS do ciclo. Carrega em `q` para
-fechar. Para usar outra câmara, altera `WEBCAM_INDEX` no início do ficheiro.
+Mostra os 12 vértices numerados, a IoU e os FPS. Carrega em `q` para sair.
+No topo do ficheiro podes mudar `WEBCAM_INDEX`, `MIN_IOU` (0.80),
+`MIN_RING_PX` e `MIN_H_AREA`.
 
-## Pipeline da webcam
+## 2. Análise (`classical_analise.py`)
 
-1. Converte cada frame para cinzento e aplica um desfoque ligeiro.
-2. Cria uma máscara adaptativa larga de tinta escura.
-3. Procura o anel e o contorno do H; se o anel não for encontrado, tenta o
-   contorno isolado.
-4. Ajusta a homografia dos 12 vértices do modelo e escolhe a orientação em que
-   o topo do H aponta mais para cima.
-5. Valida a deteção pela IoU e desenha os vértices numerados.
+Experimenta 3 máscaras (Otsu, adaptativa fina e adaptativa larga) e fica com a
+que tiver a melhor IoU (o mínimo é 0.80, mas muda-se com `--min-iou`).
 
-## Exploração numa imagem
+```powershell
+# uma imagem ou uma pasta de imagens; grava os mosaicos em classical_out/
+python src/classical/classical_analise.py image data/dataset/images/val
+# webcam (índice) ou ficheiro de vídeo
+python src/classical/classical_analise.py video --source 0
+```
 
-`experimentar_pipeline.py` mostra manualmente as etapas de uma imagem de
-exemplo, também usando apenas a máscara adaptativa larga. Altera `IMAGE_PATH`
-no início para escolher outra imagem. Carrega numa tecla para avançar entre as
-etapas; nada é guardado por omissão. Para guardar as imagens, muda
-`guardar_imagens = False` para `True`.
+- Com `--save-dir pasta`, escolhes outra pasta. Um caminho relativo é sempre
+  relativo a `src/classical/`.
+- Com `--blur`, `--min-ring-px`, `--min-h-area` e `--min-iou`, ajustas a
+  deteção.
+
+Teclas na janela: `m` ou `0` mostra o mosaico, `1` a `9` mostram uma fase,
+`[` e `]` percorrem as fases e `q` fecha.
+
+## 3. Passo a passo (`classical_passo_a_passo.py`)
+
+Define `IMAGE_PATH` no topo do ficheiro e corre:
+
+```powershell
+python src/classical/classical_passo_a_passo.py
+```
+
+Cada etapa abre na janela. Carrega numa tecla para avançar. Por omissão não
+grava nada. Com `guardar_imagens = True`, as etapas ficam em
+`classical_out/experimento/`.
