@@ -7,6 +7,12 @@ from ultralytics import YOLO
 from collections import deque
 from helipad_pose import get_candidates, track_viterbi, euler_zyx_deg
 
+# --- Configuração: modelo a usar (nome da pasta em runs/train) ---
+MODELO = "y26n-2-db-3"
+BASE = Path(__file__).resolve().parent
+ROOT = BASE.parents[1]
+MODEL_PATH = ROOT / "runs" / "train" / MODELO / "weights" / "best.pt"
+
 # --- Classe para capturar vídeo em background (Garante 50+ FPS sem lag) ---
 class WebcamStream:
     def __init__(self, src=0):
@@ -39,8 +45,9 @@ class WebcamStream:
         self.stream.release()
 
 # Carrega o modelo YOLO
-BASE = Path(__file__).resolve().parent
-model = YOLO(BASE.parent.parent / "models" / "best.pt")
+if not MODEL_PATH.is_file():
+    raise FileNotFoundError(f"Modelo não encontrado: {MODEL_PATH}")
+model = YOLO(str(MODEL_PATH))
 
 # Inicia a câmara em background com multithreading
 cap_stream = WebcamStream(0).start()
