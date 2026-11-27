@@ -19,13 +19,13 @@ for path in (MODEL_PATH, CAMERA_PATH):
     if not path.is_file():
         raise FileNotFoundError(f"Não encontrei: {path}")
 
-# --- Classe para capturar vídeo em background (Garante 50+ FPS sem lag) ---
+# --- Captura da webcam numa thread: o ciclo principal lê sempre o frame mais recente ---
 class WebcamStream:
-    def __init__(self, src=0, width=1280, height=720):
+    def __init__(self, src, width, height):
         self.stream = cv.VideoCapture(src, cv.CAP_DSHOW)
         self.stream.set(cv.CAP_PROP_FRAME_WIDTH, width)
         self.stream.set(cv.CAP_PROP_FRAME_HEIGHT, height)
-        self.grabbed, self.frame = self.stream.read()
+        _, self.frame = self.stream.read()
         self.stopped = False
         self.lock = threading.Lock()
 
@@ -40,7 +40,7 @@ class WebcamStream:
                 self.stop()
                 break
             with self.lock:
-                self.grabbed, self.frame = grabbed, frame
+                self.frame = frame
 
     def read(self):
         with self.lock:
@@ -75,7 +75,6 @@ def put(img, text, row, color=(255, 255, 255)):
 
 fps = 0.0
 window = deque(maxlen=10)    # Janela deslizante de 10 frames para o Viterbi
-show_debug = True            # Controla a visualização dos 12 pontos e eixos 3D (tecla 'd')
 
 while True:
     t0 = time.perf_counter()
@@ -97,18 +96,17 @@ while True:
         pts[miss], conf[miss] = np.nan, 0.0
         espelhada = numeracao_espelhada(np.where((conf >= 0.5)[:, None], pts, np.nan))
 
-        # Desenha os 12 keypoints numerados no ecrã (apenas se show_debug estiver ativo)
-        if show_debug:
-            for n, (p, c) in enumerate(zip(pts, conf)):   # índices 0-11, como nas anotações
-                if np.isfinite(p).all():
-                    cv.circle(frame, tuple(int(v) for v in p), 4, (0, 255, 0) if c >= 0.5 else (0, 0, 255), -1)
-                    cv.putText(frame, str(n), (int(p[0]) + 5, int(p[1]) - 5),
-                               cv.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 0), 1)
+        # Desenha os 12 keypoints numerados
+        for n, (p, c) in enumerate(zip(pts, conf)):   # índices 0-11, como nas anotações
+            if np.isfinite(p).all():
+                cv.circle(frame, tuple(int(v) for v in p), 4, (0, 255, 0) if c >= 0.5 else (0, 0, 255), -1)
+                cv.putText(frame, str(n), (int(p[0]) + 5, int(p[1]) - 5),
+                           cv.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 0), 1)
 
-        # Adiciona os candidatos à janela deslizante (apenas uma vez por frame!)
+        # Adiciona os candidatos à janela deslizante
         window.append(get_candidates(pts, conf, K, dist))
 
-        # Aplica o Viterbi para suavizar a trajetória globalmente
+        # Viterbi na janela: escolhe a sequência de soluções com menos reprojeção e saltos
         ch = track_viterbi(list(window), lam=1.0) # penalização por grau de salto
         k = ch[-1] if ch else None
         
@@ -126,8 +124,7 @@ while True:
 
     # Informação textual no painel superior
     if out["success"]:
-        if show_debug:
-            draw_ned_axes(frame, K, dist, out["rvec"], out["tvec"], 0.03)
+        draw_ned_axes(frame, K, dist, out["rvec"], out["tvec"], 0.03)
 
         # Pose da câmara em relação ao heliponto (NED) e atitude da câmara (FRD)
         n_, e_, d_ = out["position_ned_m"]
@@ -140,23 +137,17 @@ while True:
         if alt is not None and alt < 1.2 * out["reproj_px"]:   
             put(frame, "POSE AMBIGUA", 3, (0, 165, 255))
     else:
-        put(frame, "H nao detetado / Fora de limite", 0, (0, 0, 255))
+        put(frame, "H nao detetado", 0, (0, 0, 255))
     if espelhada:
         # Nenhuma pose com a câmara acima do H explica estes pontos (seria a câmara 'atrás' do papel)
         put(frame, "NUMERACAO ESPELHADA (YOLO) - pose rejeitada", 4, (0, 0, 255))
 
-    # Rodapé de controlo no ecrã
-    status_debug = "ON" if show_debug else "OFF"
-    put(frame, f"{fps:.0f} FPS   |   [d] Pontos: {status_debug}   |   [q] Sair", 5, (0, 255, 255))
+    put(frame, f"{fps:.0f} FPS   |   [q] Sair", 5, (0, 255, 255))
     
     cv.imshow("Pose do H", frame)
     
-    # Gestão de teclas de atalho
-    key = cv.waitKey(1) & 0xFF
-    if key == ord("q"):
+    if cv.waitKey(1) & 0xFF == ord("q"):
         break
-    elif key == ord("d"):
-        show_debug = not show_debug  # Alterna a visualização dos pontos/eixos
         
     fps = 0.9 * fps + 0.1 / max(time.perf_counter() - t0, 1e-6)
 

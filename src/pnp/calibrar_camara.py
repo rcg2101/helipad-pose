@@ -16,12 +16,10 @@ criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.001)
 PATTERN = (6, 8)
 SQUARE = 0.025
 
-
-
 # Pontos 3D do tabuleiro: (0,0,0), (1,0,0), ... (6,5,0)
 objp = np.zeros((PATTERN[0] * PATTERN[1], 3), np.float32)
 objp[:, :2] = np.mgrid[0:PATTERN[0], 0:PATTERN[1]].T.reshape(-1, 2)
-objp *= SQUARE   # ADAPTAÇÃO 1: em metros em vez de "unidades de quadrado"
+objp *= SQUARE   # em metros, para o tvec da calibração vir em metros
 
 objpoints = []   # pontos 3D no mundo real
 imgpoints = []   # pontos 2D na imagem
@@ -84,21 +82,18 @@ print("RMS (px):", ret)
 print("K =\n", mtx)
 print("dist =", dist.ravel())
 
-
-# Erro de reprojeção médio (parte final do tutorial)
+# Erro de reprojeção por foto (uma foto muito acima das outras deve ser retirada)
 mean_error = 0
-per_image = []
 for i in range(len(objpoints)):
     proj, _ = cv.projectPoints(objpoints[i], rvecs[i], tvecs[i], mtx, dist)
     proj = proj.reshape(-1, 2)
     det = imgpoints[i].reshape(-1, 2)
     error = cv.norm(det, proj, cv.NORM_L2) / np.sqrt(len(proj))   # RMS real, em px
-    per_image.append(error)
     print(f"imagem {i}: {error:.3f} px")
     mean_error += error
 print("erro médio:", mean_error / len(objpoints))
 
-# ADAPTAÇÃO 3: guardar para os outros módulos usarem
+# Guardar para os outros scripts usarem
 np.savez(BASE / CAMERA_NAME, K=mtx, dist=dist, size=size)
 print("guardado em:", BASE / CAMERA_NAME)
 

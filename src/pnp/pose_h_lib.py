@@ -99,81 +99,46 @@ def _reproj_rmse(obj, img, rvec, tvec, K, dist):
     d = proj.reshape(-1, 2) - img
     return float(np.sqrt(np.mean(np.sum(d ** 2, axis=1))))
 
-# ---------- Função principal de estimativa de pose ----------
-def estimate_pose(pts2d, conf, K, dist, prev=None, obj=None,
-                  conf_thr=0.5, min_pts=4):
-    """Estima a pose 3D do alvo a partir dos pontos 2D detetados e respetivas confianças."""
-    obj = H_MODEL if obj is None else obj
+def _pontos_validos(pts2d, conf, conf_thr):
     pts2d = np.asarray(pts2d, np.float32).reshape(-1, 2)
     conf = np.asarray(conf, np.float32).reshape(-1)
+    valid = np.isfinite(pts2d).all(axis=1) & np.isfinite(conf) & (conf >= conf_thr)
+    return pts2d, valid
 
-    # Filtrar apenas pontos válidos que cumprem o limiar de confiança
-    valid = (np.isfinite(pts2d).all(axis=1) & np.isfinite(conf)
-             & (conf >= conf_thr))
-    out = {"success": False, "n_valid": int(valid.sum()),
-           "espelhada": numeracao_espelhada(np.where(valid[:, None], pts2d, np.nan))}
+# ---------- Estimativa de pose ----------
+def get_candidates(pts2d, conf, K, dist, conf_thr=0.5, min_pts=4):
+    """Devolve as soluções do IPPE (até 2, refinadas com LM) fisicamente possíveis."""
+    pts2d, valid = _pontos_validos(pts2d, conf, conf_thr)
     if valid.sum() < min_pts:
-        return out
-
-    o = np.ascontiguousarray(obj[valid])
+        return []
+    o = np.ascontiguousarray(H_MODEL[valid])
     p = np.ascontiguousarray(pts2d[valid])
-
-    # 1) O IPPE devolve duas soluções possíveis para alvos planos
+    # O IPPE devolve duas soluções possíveis para alvos planos
     n, rvecs, tvecs, _ = cv.solvePnPGeneric(o, p, K, dist,
                                             flags=cv.SOLVEPNP_IPPE)
-    if n == 0:
-        return out
-
-    # 2) Refinar cada solução candidata e calcular o erro de reprojeção
     cands = []
     for r, t in zip(rvecs, tvecs):
         r, t = cv.solvePnPRefineLM(o, p, K, dist, r.copy(), t.copy())
         if _fisicamente_valida(r, t):              # alvo à frente da câmara e câmara acima do chão
-            cands.append((r, t, _reproj_rmse(o, p, r, t, K, dist)))
-    if not cands:
-        return out
-
-    # 3) Escolher a melhor: menor erro ou mais próxima do frame anterior (suavização temporal)
-    best = min(range(len(cands)), key=lambda i: cands[i][2])
-    if prev is not None and prev.get("success") and len(cands) > 1:
-        Rp = prev["R"]
-        near = min(range(len(cands)),
-                   key=lambda i: rot_error_deg(Rp, cv.Rodrigues(cands[i][0])[0]))
-        # Aceita a solução vizinha se o erro de reprojeção não for muito pior
-        if cands[near][2] <= 2 * cands[best][2] + 1.0:
-            best = near
-
-    r, t, rp = cands[best]
-    R, _ = cv.Rodrigues(r)
-    alt = [c[2] for i, c in enumerate(cands) if i != best]
-    out.update(success=True, rvec=r.ravel(), tvec=t.ravel(), R=R,
-               **pose_ned(R, t),                      # atitude, posição NED e altitude
-               reproj_px=rp,
-               alt_reproj_px=alt[0] if alt else None)  # Erro da solução alternativa (indica ambiguidade se perto)
-    return out
-
-def get_candidates(pts2d, conf, K, dist, obj=None, conf_thr=0.5, min_pts=4):
-    """Devolve todas as soluções candidatas refinadas do IPPE, sem escolher a melhor."""
-    obj = H_MODEL if obj is None else obj
-    pts2d = np.asarray(pts2d, np.float32).reshape(-1, 2)
-    conf = np.asarray(conf, np.float32).reshape(-1)
-    valid = (np.isfinite(pts2d).all(axis=1) & np.isfinite(conf)
-             & (conf >= conf_thr))
-    if valid.sum() < min_pts:
-        return []
-    o = np.ascontiguousarray(obj[valid])
-    p = np.ascontiguousarray(pts2d[valid])
-    n, rvecs, tvecs, _ = cv.solvePnPGeneric(o, p, K, dist,
-                                            flags=cv.SOLVEPNP_IPPE)
-    cands = []
-    for r, t in zip(rvecs, tvecs):
-        r, t = cv.solvePnPRefineLM(o, p, K, dist, r.copy(), t.copy())
-        if _fisicamente_valida(r, t):
             R = cv.Rodrigues(r)[0]
             cands.append({"rvec": r.ravel(), "tvec": t.ravel(), "R": R,
-                          **pose_ned(R, t),
+                          **pose_ned(R, t),         # atitude, posição NED e altitude
                           "reproj_px": _reproj_rmse(o, p, r, t, K, dist)})
     return cands
+
+def estimate_pose(pts2d, conf, K, dist, conf_thr=0.5, min_pts=4):
+    """Pose de uma imagem isolada: a solução do IPPE com menor erro de reprojeção."""
+    pts2d, valid = _pontos_validos(pts2d, conf, conf_thr)
+    out = {"success": False, "n_valid": int(valid.sum()),
+           "espelhada": numeracao_espelhada(np.where(valid[:, None], pts2d, np.nan))}
+    cands = sorted(get_candidates(pts2d, conf, K, dist, conf_thr, min_pts),
+                   key=lambda c: c["reproj_px"])
+    if not cands:
+        return out
+    out.update(cands[0], success=True,
+               # erro da solução alternativa: se for próximo de reproj_px, a pose é ambígua
+               alt_reproj_px=cands[1]["reproj_px"] if len(cands) > 1 else None)
+    return out
 
 def track_viterbi(cands_seq, lam=0.02):
     """Aplica o algoritmo de Viterbi para escolher a melhor sequência de poses

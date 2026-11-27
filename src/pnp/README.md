@@ -11,7 +11,7 @@ Viterbi.
 | `calibrar_camara.py` | Calibra uma câmara com fotos de um tabuleiro de xadrez e grava um `.npz`. |
 | `pose_webcam.py` | **Script principal.** Pose em tempo real com a webcam e Viterbi. |
 | `pose_imagem.py` | Pose numa única imagem. Grava o resultado em `out_yolo.jpg`. |
-| `teste_sintetico_viterbi.py` | Teste sem câmara: compara PnP direto, guloso e Viterbi em trajetórias simuladas. |
+| `teste_sintetico_viterbi.py` | Teste sem câmara: compara a escolha frame a frame com o Viterbi em trajetórias simuladas. |
 | `pose_h_lib.py` | Biblioteca usada pelos outros scripts: modelo 3D do H, PnP, conversão para NED/FRD, reprojeção e Viterbi. |
 | `debug_pose/` | Testes que confirmam que a pose sai em NED/FRD, igual às anotações do v5. |
 | `*.npz` | Calibrações, uma por câmara (ver abaixo). |
@@ -21,7 +21,7 @@ Todos os scripts têm a configuração no topo do ficheiro:
 
 ```python
 MODELO = "y26n-2-db-3"       # pasta em src/yolo/runs/train/<MODELO>/weights/best.pt
-CAMERA_NAME = "camera.npz"   # calibração em src/pnp/
+CAMERA_NAME = "pc_bea.npz"   # calibração em src/pnp/
 ```
 
 ## 1. Calibrar a câmara
@@ -65,9 +65,6 @@ cam = np.load("src/pnp/pc_rodrigo.npz")
 K, dist, size = cam["K"], cam["dist"], cam["size"]
 ```
 
-O `camera.npz` atual foi calibrado a 1200×1600 com fotos de telemóvel, que estão
-em `data/calib/`.
-
 ## 2. Pose em tempo real (webcam)
 
 ```powershell
@@ -81,7 +78,7 @@ python src/pnp/pose_webcam.py
 - Mostra a posição da câmara em NED (cm), a altitude, o roll, o pitch e o yaw.
   Não filtra poses por inclinação nem por distância. As convenções estão em [Pose: referenciais](#pose-referenciais).
 
-Teclas: `d` mostra ou esconde os pontos (0 a 11) e os eixos N/E/D, `q` sai.
+Mostra sempre os pontos (0 a 11) e os eixos N/E/D. Tecla `q` para sair.
 
 ## 3. Pose numa imagem
 
@@ -102,8 +99,8 @@ python src/pnp/teste_sintetico_viterbi.py
 ```
 
 Gera trajetórias simuladas e junta ruído de 1 px aos pontos. Depois compara a
-escolha pela menor reprojeção, a escolha gulosa (a mais próxima da anterior) e
-o Viterbi com vários valores de `lam`.
+escolha frame a frame (a solução com menor reprojeção) com o Viterbi, para
+vários valores de `lam`.
 
 ## Modelo do H (`pose_h_lib.py`)
 

@@ -27,7 +27,7 @@ import pose_h_lib as P
 # ------------------------------- Configuração -------------------------------
 DATASET = ROOT / "data" / "dataset_v5"
 SPLIT = "train"
-CAMERA_NAME = "camera.npz"   # só usado se o dataset não tiver meta.json (fica em src/pnp)
+CAMERA_NAME = "pc_bea.npz"   # só usado se o dataset não tiver meta.json (fica em src/pnp)
 MAX_IMAGENS = None           # None = todas
 N_DEBUG = 30                 # nº de imagens de debug a gravar (as piores primeiro)
 MIN_PONTOS = 4               # mínimo de keypoints anotados (v > 0) para correr o PnP
