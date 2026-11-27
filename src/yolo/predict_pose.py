@@ -4,7 +4,7 @@ from ultralytics import YOLO
 
 
 ROOT = Path(__file__).resolve().parents[2]
-modelo = "y26n-5-db-2"
+modelo = "y26n-1-db-3"
 MODEL_PATH = ROOT / "runs" / "train" / modelo / "weights" / "best.pt" # selecionar o modelo que quero
 
 # ---------------------------------------Preencher as variáveis abaixo---------------------------------------
@@ -16,20 +16,20 @@ SOURCE = 0 # para usar webcam
 
 
 
-IMAGE_SIZE = 1280 # 640x640, 512x512, 1024x1024, etc. (must be multiple of 32)
+IMAGE_SIZE = 640 # 640x640, 512x512, 1024x1024, etc. (must be multiple of 32)
 CONFIDENCE = 0.25 # 0.25 padrao. probabilidade mínima para considerar uma detecção válida. corresponde ao numero ao lado da bonding box
 MAX_DETECTIONS = 300 # 300 padrao. número máximo de detecções a serem retornadas. 
                      # Manter valor elevado se quiser saber os falsos positivos, durante teste
                      # Usar 1 quando aplicar o modelo na prática
 SHOW = True # mostrar a imagem com as detecções
 SAVE = True # salvar a imagem com as detecções
-DEVICE = None # dispositivo para executar o modelo (None para usar o dispositivo padrão), pode ser "cpu" 
+DEVICE = "cpu" # dispositivo para executar o modelo (None para usar o dispositivo padrão), pode ser "cpu" ou "cuda:0" para GPU
 
 PROJECT = ROOT / "runs" / "predict"
 # RUN_NAME fica automaticamente, por exemplo, y26-1-db-1_1024_025_1_v1 
 # ou seja, nome do modelo + tamanho da imagem + confiança + max detecções + indice para n haver overwrite. 
 # index atualizo manualmente
-index = 3
+index = 5
 RUN_NAME = f"{modelo}_{IMAGE_SIZE}_{str(CONFIDENCE).replace('.', '')}_{MAX_DETECTIONS}_{index}"
 #------------------------------------------------------------------------------------------------------------
 
@@ -60,6 +60,8 @@ def main() -> None:
         name=RUN_NAME,
         exist_ok=False,
         device=DEVICE,
+        #kpt_radius=2,      # n é assim
+        line_width=1,      # espessura da caixa e das linhas 
     )
 
     if SAVE:

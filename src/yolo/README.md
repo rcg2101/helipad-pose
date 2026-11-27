@@ -17,10 +17,13 @@ Os pesos de uma execução ficam junto dos resultados que os produziram. Copiar 
 - YOLO26n-Pose pré-treino: `weights/pretrained/yolo26n-pose.pt`
 - YOLO26n (`weights/pretrained/yolo26n.pt`)
 
+### Pesos pós-treino:
 - YOLO26 treinado com database inicial: `runs/train/y26-1-db-1/weights/best.pt`
 Notação usada: y26 é yolo26n-pose; -1 significa 1o treino realizado; db-1 significa que foi treinado como 1o database que criei
 - YOLO11 treinado com database inicial: `runs/train/y11-1-db-1/weights/best.pt`
-
+- Melhores:
+  - y26n-2-db3 , treinado a imgsz=640
+  - y26n-1-db3 , treinado a imgsz=1280
 
 
 ## Treinar
