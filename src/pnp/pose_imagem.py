@@ -2,13 +2,16 @@ import numpy as np
 import cv2 as cv
 from pathlib import Path
 from ultralytics import YOLO
-from helipad_pose import estimate_pose
+from pose_h_lib import estimate_pose
 
+# --- Configuração: modelo a usar (nome da pasta em runs/train) ---
+MODELO = "y26n-2-db-3"
+CAMERA_NAME = "camera.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
-CAMERA_PATH = BASE / "camera.npz"
-MODEL_PATH = ROOT / "runs" / "train" / "y26-1-db-1" / "weights" / "best.pt"
-IMAGE_PATH = ROOT / "data" / "teste_beta" / "H_teste_1.png"
+MODEL_PATH = ROOT / "runs" / "train" / MODELO / "weights" / "best.pt"
+CAMERA_PATH = BASE / CAMERA_NAME
+IMAGE_PATH = ROOT / "data" / "teste_beta" / "H_teste_1.png"   # imagem a analisar
 
 for path in (CAMERA_PATH, MODEL_PATH, IMAGE_PATH):
     if not path.is_file():
@@ -25,8 +28,9 @@ img = cv.imread(str(IMAGE_PATH))
 if img is None:
     raise OSError(f"Não foi possível ler a imagem: {IMAGE_PATH}")
 h, w = img.shape[:2]
-if (w, h) != (1200, 1600):
-    print(f"AVISO: imagem {w}x{h}, o K foi calibrado para 1200x1600")
+cw, ch = (int(v) for v in cam["size"])
+if (w, h) != (cw, ch):
+    print(f"AVISO: imagem {w}x{h}, mas o {CAMERA_NAME} foi calibrado a {cw}x{ch}")
 
 res = model(img, verbose=False)[0]
 if res.keypoints is None or len(res.boxes) == 0:

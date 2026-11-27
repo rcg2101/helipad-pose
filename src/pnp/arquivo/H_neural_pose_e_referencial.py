@@ -7,8 +7,18 @@ from pathlib import Path
 from ultralytics import YOLO
 from helipad_pose import estimate_pose
 
+# --- Configuração: modelo a usar (nome da pasta em runs/train) ---
+MODELO = "y26n-2-db-3"
 BASE = Path(__file__).resolve().parent
-model = YOLO(BASE.parent.parent / "models" / "best.pt")
+ROOT = BASE.parents[1]
+MODEL_PATH = ROOT / "runs" / "train" / MODELO / "weights" / "best.pt"
+CAMERA_NAME = "camera.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibracao1.py)
+CAMERA_PATH = BASE / CAMERA_NAME
+
+for path in (MODEL_PATH, CAMERA_PATH):
+    if not path.is_file():
+        raise FileNotFoundError(f"Não encontrei: {path}")
+model = YOLO(str(MODEL_PATH))
 
 cap = cv.VideoCapture(0, cv.CAP_DSHOW)
 cap.set(cv.CAP_PROP_FRAME_WIDTH, 1280)
@@ -16,10 +26,12 @@ cap.set(cv.CAP_PROP_FRAME_HEIGHT, 720)
 w = int(cap.get(cv.CAP_PROP_FRAME_WIDTH))
 h = int(cap.get(cv.CAP_PROP_FRAME_HEIGHT))
 
-# K APROXIMADO (60° de campo de visão): as distâncias não são fiáveis
-f = w / (2 * np.tan(np.radians(60) / 2))
-K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]], np.float64)
-dist = np.zeros(5)
+# Parâmetros da câmara calibrada (gerados pelo calibracao1.py)
+cam = np.load(CAMERA_PATH)
+K, dist = cam["K"], cam["dist"]
+if tuple(cam["size"]) != (w, h):
+    print(f"AVISO: webcam a {w}x{h}, mas o {CAMERA_NAME} foi calibrado a "
+          f"{cam['size'][0]}x{cam['size'][1]} -> a pose não vai ser fiável")
 
 def put(img, text, row, color=(255, 255, 255)):
     y = 30 + 28 * row

@@ -5,20 +5,26 @@ import cv2 as cv
 from pathlib import Path
 from ultralytics import YOLO
 from collections import deque
-from helipad_pose import get_candidates, track_viterbi, euler_zyx_deg
+from pose_h_lib import get_candidates, track_viterbi, euler_zyx_deg
 
 # --- Configuração: modelo a usar (nome da pasta em runs/train) ---
 MODELO = "y26n-2-db-3"
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
 MODEL_PATH = ROOT / "runs" / "train" / MODELO / "weights" / "best.pt"
+CAMERA_NAME = "camera.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
+CAMERA_PATH = BASE / CAMERA_NAME
+
+for path in (MODEL_PATH, CAMERA_PATH):
+    if not path.is_file():
+        raise FileNotFoundError(f"Não encontrei: {path}")
 
 # --- Classe para capturar vídeo em background (Garante 50+ FPS sem lag) ---
 class WebcamStream:
-    def __init__(self, src=0):
+    def __init__(self, src=0, width=1280, height=720):
         self.stream = cv.VideoCapture(src, cv.CAP_DSHOW)
-        self.stream.set(cv.CAP_PROP_FRAME_WIDTH, 1280)
-        self.stream.set(cv.CAP_PROP_FRAME_HEIGHT, 720)
+        self.stream.set(cv.CAP_PROP_FRAME_WIDTH, width)
+        self.stream.set(cv.CAP_PROP_FRAME_HEIGHT, height)
         self.grabbed, self.frame = self.stream.read()
         self.stopped = False
         self.lock = threading.Lock()
@@ -45,18 +51,22 @@ class WebcamStream:
         self.stream.release()
 
 # Carrega o modelo YOLO
-if not MODEL_PATH.is_file():
-    raise FileNotFoundError(f"Modelo não encontrado: {MODEL_PATH}")
 model = YOLO(str(MODEL_PATH))
 
-# Inicia a câmara em background com multithreading
-cap_stream = WebcamStream(0).start()
+# Parâmetros da câmara calibrada (gerados pelo calibrar_camara.py)
+cam = np.load(CAMERA_PATH)
+K, dist = cam["K"], cam["dist"]
+w, h = (int(v) for v in cam["size"])   # resolução da calibração (largura, altura)
+
+# Inicia a câmara em background com multithreading, à resolução da calibração
+cap_stream = WebcamStream(0, w, h).start()
 time.sleep(1.0)
 
-w, h = 1280, 720
-f = w / (2 * np.tan(np.radians(60) / 2))
-K = np.array([[f, 0, w / 2], [0, f, h / 2], [0, 0, 1]], np.float64)
-dist = np.zeros(5)
+real = (int(cap_stream.stream.get(cv.CAP_PROP_FRAME_WIDTH)),
+        int(cap_stream.stream.get(cv.CAP_PROP_FRAME_HEIGHT)))
+if real != (w, h):
+    print(f"AVISO: pedi {w}x{h} (do {CAMERA_NAME}) mas a webcam deu "
+          f"{real[0]}x{real[1]} -> o K não corresponde")
 
 def put(img, text, row, color=(255, 255, 255)):
     y = 30 + 28 * row

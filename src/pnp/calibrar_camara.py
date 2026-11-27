@@ -2,12 +2,21 @@ import numpy as np
 import cv2 as cv
 from pathlib import Path
 
+# --- Configuração: uma pasta de fotos e um .npz por câmara ---
+# Pasta com as fotos do tabuleiro, relativa a helipad-pose/data
+# (ex.: "calib/pc_rodrigo" -> helipad-pose/data/calib/pc_rodrigo)
+CALIB_FOLDER = "calib"
+# Nome do ficheiro onde é guardada a calibração (fica em src/pnp)
+CAMERA_NAME = "camera.npz"
+
 # Critério de paragem do refinamento sub-pixel
 criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.001)
 
 # ADAPTAR: cantos INTERNOS (colunas, linhas) e lado do quadrado em metros
 PATTERN = (6, 8)
 SQUARE = 0.025
+
+
 
 # Pontos 3D do tabuleiro: (0,0,0), (1,0,0), ... (6,5,0)
 objp = np.zeros((PATTERN[0] * PATTERN[1], 3), np.float32)
@@ -18,7 +27,7 @@ objpoints = []   # pontos 3D no mundo real
 imgpoints = []   # pontos 2D na imagem
 
 BASE = Path(__file__).resolve().parent        # ...\src\pnp
-CALIB_DIR = BASE.parent.parent / "data" / "calib"   # ...\helipad-pose\data\calib
+CALIB_DIR = BASE.parents[1] / "data" / CALIB_FOLDER   # ...\helipad-pose\data\<CALIB_FOLDER>
 
 images = sorted(
     image
@@ -32,9 +41,20 @@ print("imagens encontradas:", len(images))
 if not images:
     raise FileNotFoundError(f"Nenhuma imagem encontrada em {CALIB_DIR}")
 
+size = None   # resolução (largura, altura), tirada da primeira foto
 for image_path in images:
     img = cv.imread(str(image_path))
+    if img is None:
+        print("não consegui ler:", image_path)
+        continue
     gray = cv.cvtColor(img, cv.COLOR_BGR2GRAY)
+
+    # Todas as fotos têm de ter a mesma resolução (a da câmara a calibrar)
+    if size is None:
+        size = gray.shape[::-1]
+    elif gray.shape[::-1] != size:
+        print(f"resolução diferente {gray.shape[::-1]} != {size}, ignorada:", image_path)
+        continue
 
     ret, corners = cv.findChessboardCorners(gray, PATTERN, None)
 
@@ -51,11 +71,15 @@ for image_path in images:
         print("sem tabuleiro:", image_path)
 cv.destroyAllWindows()
 
+if not objpoints:
+    raise RuntimeError(f"Não foi detetado o tabuleiro em nenhuma foto de {CALIB_DIR}")
+
 ret, mtx, dist, rvecs, tvecs = cv.calibrateCamera(
-    objpoints, imgpoints, gray.shape[::-1], None, None,
+    objpoints, imgpoints, size, None, None,
     flags=cv.CALIB_FIX_K3)
 
-print("resolução (largura, altura):", gray.shape[::-1])
+print("fotos usadas:", len(objpoints), "/", len(images))
+print("resolução (largura, altura):", size)
 print("RMS (px):", ret)
 print("K =\n", mtx)
 print("dist =", dist.ravel())
@@ -74,9 +98,7 @@ for i in range(len(objpoints)):
     mean_error += error
 print("erro médio:", mean_error / len(objpoints))
 
-print("resolução (largura, altura):", gray.shape[::-1])
-
 # ADAPTAÇÃO 3: guardar para os outros módulos usarem
-np.savez(BASE / "camera.npz", K=mtx, dist=dist, size=gray.shape[::-1])
-print("guardado em:", BASE / "camera.npz")
+np.savez(BASE / CAMERA_NAME, K=mtx, dist=dist, size=size)
+print("guardado em:", BASE / CAMERA_NAME)
 

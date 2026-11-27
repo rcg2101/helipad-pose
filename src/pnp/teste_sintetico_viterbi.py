@@ -1,10 +1,13 @@
 import numpy as np, cv2 as cv
 from pathlib import Path
-from helipad_pose import (H_MODEL, estimate_pose, get_candidates,
+from pose_h_lib import (H_MODEL, estimate_pose, get_candidates,
                           track_viterbi, rot_error_deg)
 
+# Nome do ficheiro de calibração (em src/pnp, gerado pelo calibrar_camara.py)
+CAMERA_NAME = "camera.npz"
+
 # Carrega os parâmetros da câmara calibrada guardados anteriormente
-cam = np.load(Path(__file__).resolve().parent / "camera.npz")
+cam = np.load(Path(__file__).resolve().parent / CAMERA_NAME)
 K, dist = cam["K"], cam["dist"]
 
 # Funções auxiliares para criar rotações nos eixos X, Y e Z
