@@ -10,7 +10,7 @@ Serve de comparação com o [YOLO Pose](../yolo/README.md).
 |---|---|
 | `classical_webcam.py` | **Script principal.** Deteção em tempo real na webcam, só com a máscara adaptativa larga. |
 | `classical_analise.py` | Ferramenta de análise: compara 3 máscaras e mostra todas as fases, em imagens, pastas ou vídeo. |
-| `classical_passo_a_passo.py` | Percorre as etapas numa imagem, uma de cada vez, para perceber o pipeline. |
+| `classical_passo_a_passo.py` | Percorre as etapas numa imagem, uma de cada vez, para demonstrar melhor o pipeline. |
 | `classical_out/` | Mosaicos e imagens gravados pelos scripts acima. |
 | `arquivo/` | Versões antigas. Não fazem parte do fluxo e podem já não funcionar. |
 

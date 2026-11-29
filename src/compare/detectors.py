@@ -25,14 +25,16 @@ def _sem_pontos():
 
 
 def make_detector(nome, device="cpu"):
-    """nome: "classico" (3 máscaras, só CPU) ou "yolo". device (só YOLO): "cpu" ou 0 (GPU)."""
-    if nome == "classico":
+    """nome: "classico" (3 máscaras), "classico-1-mascara" (Adaptativa larga) ou "yolo"."""
+    if nome in ("classico", "classico-1-mascara"):
         # Os mesmos passos e limiares do classical_analise.py, sem os desenhos
         from classical_analise import threshold_masks, _analyse_mask
 
         def detect_h(image):
             gray = cv.GaussianBlur(cv.cvtColor(image, cv.COLOR_BGR2GRAY), (0, 0), 1.0)
-            fits = [_analyse_mask(mask, 24, 60)["fit"] for _, mask in threshold_masks(gray)]
+            only = "Adaptativa larga" if nome == "classico-1-mascara" else None
+            fits = [_analyse_mask(mask, 24, 60)["fit"]
+                    for _, mask in threshold_masks(gray, only=only)]
             fit = max((f for f in fits if f), key=lambda f: f["iou"], default=None)
             pts, conf = _sem_pontos()
             if fit and fit["iou"] >= 0.80:

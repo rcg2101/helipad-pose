@@ -35,7 +35,7 @@ from gen_synthetic_v5 import motion_kernel
 # ------------------------------- Configuração -------------------------------
 DATASET, SPLIT = ROOT / "data" / "dataset_test", "test"
 RESULTS = Path(__file__).resolve().parent / "results"
-DEVICE = "cpu"                     # device do YOLO: "cpu" ou 0 (não muda os resultados, só o tempo)
+DEVICE = 0                     # device do YOLO: "cpu" ou 0 (não muda os resultados, só o tempo)
 ROT_OK_DEG = 5.0                   # orientação certa: erro <= isto
 POS_OK_PCT = 5.0                   # posição certa: erro <= isto (% da distância)
 BLUR_NIVEIS = [0, 0.5, 1, 2, 3]    # comprimento do motion blur, em larguras do traço do H

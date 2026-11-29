@@ -26,19 +26,27 @@ import pandas as pd
 import psutil
 
 from detectors import ROOT, make_detector
+
+ROOT = Path(__file__).resolve().parents[2]  # raiz do repositório
+sys.path.insert(0, str(ROOT / "src" / "pnp"))
 from pose_h_lib import get_candidates, track_viterbi
 
 # ------------------------------- Configuração -------------------------------
 VIDEO = ROOT / "data" / "videos" / "bench.mp4"
-CAMERA = ROOT / "src" / "pnp" / "pc_bea.npz"     # calibração da câmara que gravou o vídeo
+CAMERA = ROOT / "src" / "pnp" / "pc_rodrigo.npz"     # calibração da câmara que gravou o vídeo
 RESULTS = Path(__file__).resolve().parent / "results"
 AQUECIMENTO = 20                                 # deteções feitas antes de começar a medir
-CONFIGS = {"classico-cpu": ("classico", "cpu"), "yolo-cpu": ("yolo", "cpu"), "yolo-gpu": ("yolo", 0)}
+CONFIGS = {
+    "classico-cpu": ("classico", "cpu"),
+    "classico-1-mascara-larga": ("classico-1-mascara", "cpu"),
+    "yolo-cpu": ("yolo", "cpu"),
+    "yolo-gpu": ("yolo", 0),
+}
 # -----------------------------------------------------------------------------
 
 
 def pico_ram_mb(proc):
-    """Pico de RAM do processo, do sistema operativo (apanha os buffers temporários)."""
+    """Pico de RAM do processo desde o início, incluindo o carregamento do modelo."""
     pico = getattr(proc.memory_info(), "peak_wset", None)       # Windows, em bytes
     if pico is not None:
         return pico / 2**20
@@ -70,6 +78,7 @@ def medir(config, video):
 
     window = deque(maxlen=10)                    # igual ao pose_webcam.py
     linhas = []
+    # CPU durante o ciclo dos frames, em núcleos médios ocupados (1.0 = um núcleo lógico completo).
     cpu0, inicio = sum(proc.cpu_times()[:2]), time.perf_counter()
     while True:
         ok, frame = cap.read()
@@ -78,6 +87,7 @@ def medir(config, video):
         t0 = time.perf_counter()
         pts, conf = detect_h(frame)
         t1 = time.perf_counter()
+        # Detetado: pelo menos 4 dos 12 pontos-chave com confiança >= 0.5.
         detetado = int((conf >= 0.5).sum()) >= 4
         if np.isfinite(pts).any():
             window.append(get_candidates(pts, conf, K, dist))
@@ -85,6 +95,8 @@ def medir(config, video):
             window.clear()
         escolha = track_viterbi(list(window), lam=1.0)
         t2 = time.perf_counter()
+        # Pose válida: o Viterbi selecionou uma solução PnP fisicamente possível neste frame.
+        # Não significa que foi confirmada contra ground truth nem que passou um limite de reprojeção.
         linhas.append({"det_ms": 1000 * (t1 - t0), "pnp_ms": 1000 * (t2 - t1), "latencia_ms": 1000 * (t2 - t0),
                        "detetado": detetado, "pose": bool(escolha) and escolha[-1] is not None})
     total = time.perf_counter() - inicio
@@ -93,6 +105,8 @@ def medir(config, video):
 
     df = pd.DataFrame(linhas)
     df.to_csv(RESULTS / f"video_{config}.csv", index=False, float_format="%.3f")
+    # As percentagens usam todos os frames como denominador. RAM é o pico do processo desde o início.
+    # VRAM é o pico reservado pelo PyTorch; a percentagem de utilização da GPU não é medida.
     resumo = {"config": config, "frames": len(df), "fps": len(df) / total,
               "latencia_media_ms": df.latencia_ms.mean(), "latencia_p50_ms": df.latencia_ms.median(),
               "latencia_p95_ms": df.latencia_ms.quantile(0.95), "latencia_p99_ms": df.latencia_ms.quantile(0.99),
@@ -102,6 +116,7 @@ def medir(config, video):
               "video": video.name, "so": platform.platform(),
               "processador": platform.processor(), "nucleos": psutil.cpu_count(), "gpu": ""}
     if device != "cpu":
+        # Pico de VRAM reservado pelo PyTorch durante o ciclo; não mede utilização (%) da GPU.
         resumo["vram_mb"] = torch.cuda.max_memory_reserved() / 2**20
         resumo["gpu"] = torch.cuda.get_device_name(0)
     (RESULTS / f"video_{config}.json").write_text(json.dumps(resumo), encoding="utf-8")
@@ -128,8 +143,20 @@ def main(video):
         # gravado a cada configuração: se a seguinte falhar, as anteriores não se perdem
         tabela = pd.DataFrame(resumos).set_index("config")
         tabela.to_csv(RESULTS / "video_resumo.csv", float_format="%.2f")
-    print("\n" + tabela.T.to_string(float_format=lambda v: f"{v:.2f}"))
-    print(f"\nResultados em {RESULTS}")
+    colunas_legiveis = {
+        "fps": "FPS",
+        "latencia_media_ms": "Latência média (ms)",
+        "latencia_p95_ms": "Latência P95 (ms)",
+        "cpu_nucleos": "CPU (núcleos)",
+        "ram_mb": "RAM pico (MB)",
+        "vram_mb": "VRAM pico (MB)",
+        "detetado_pct": "Detetado (%)",
+        "pose_pct": "Pose válida (%)",
+    }
+    resumo_legivel = tabela[list(colunas_legiveis)].rename(columns=colunas_legiveis).reset_index()
+    print("\nResumo do benchmark:")
+    print(resumo_legivel.to_string(index=False, float_format=lambda valor: f"{valor:.2f}"))
+    print(f"\nTabela completa: {RESULTS / 'video_resumo.csv'}")
 
 
 if __name__ == "__main__":

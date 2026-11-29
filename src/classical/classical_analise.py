@@ -61,8 +61,12 @@ def _odd(value):
     return value if value % 2 else value + 1
 
 
-def threshold_masks(gray):
-    """Create Otsu and adaptive masks; foreground (ink) is white."""
+def threshold_masks(gray, only=None):
+    """Create Otsu and adaptive masks; optionally create only one named mask."""
+    valid_names = ("Otsu", "Adaptativa fina", "Adaptativa larga")
+    if only is not None and only not in valid_names:
+        raise ValueError(f"Máscara desconhecida: {only}")
+
     height, width = gray.shape
     max_block = min(height, width)
     if max_block % 2 == 0:
@@ -77,12 +81,15 @@ def threshold_masks(gray):
     if block_sizes["Adaptativa fina"] == block_sizes["Adaptativa larga"]:
         block_sizes["Adaptativa larga"] = max_block
 
-    _, otsu = cv2.threshold(
-        gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU
-    )
-    yield "Otsu", otsu
+    if only is None or only == "Otsu":
+        _, otsu = cv2.threshold(
+            gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU
+        )
+        yield "Otsu", otsu
 
     for name, block_size in block_sizes.items():
+        if only is not None and name != only:
+            continue
         mask = cv2.adaptiveThreshold(
             gray,
             255,
