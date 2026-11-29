@@ -1,0 +1,1076 @@
+% !TeX program = lualatex
+% Relatório helipad-pose. Compilar com LuaLaTeX (ex.: Overleaf, compilador LuaLaTeX).
+% Os "% TODO" marcam informação que falta preencher ou confirmar.
+
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[english, main=portuguese, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{portuguese}
+\babelfont{rm}{TeX Gyre Pagella}
+\babelfont{sf}{Noto Sans}
+
+\usepackage{microtype}
+\linespread{1.1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, patterns, calc}
+
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!70!black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+% cores institucionais da UFSC
+\definecolor{azulUFSC}{HTML}{005CA9}
+\definecolor{amareloUFSC}{HTML}{F7E300}
+
+\graphicspath{{figs/}}
+
+\begin{document}
+
+% =========================================================
+% CAPA
+% =========================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+    \fill[azulUFSC, opacity=0.05] (current page.south west) rectangle (current page.north east);
+    \fill[azulUFSC, opacity=0.5] (current page.south west) rectangle ([xshift=1.0cm]current page.north west);
+    \fill[amareloUFSC, opacity=0.5] ([xshift=1.1cm]current page.south west) rectangle ([xshift=1.22cm]current page.north west);
+\end{tikzpicture}
+
+\begin{center}
+
+\IfFileExists{Brasao_ufsc.png}{\includegraphics[width=3.0cm]{Brasao_ufsc.png}}{}
+
+\vspace*{0.3cm}
+
+{\large\bfseries UNIVERSIDADE FEDERAL DE SANTA CATARINA}
+
+\vspace{0.2cm}
+
+{\normalsize
+Centro Tecnológico\\
+Departamento de XXXXXXXX % TODO: departamento da disciplina
+}
+
+\vspace{0.3cm}
+\rule{0.85\textwidth}{0.5pt}
+
+\vspace{0.4cm}
+{\large Nome da Disciplina} % TODO: nome da disciplina
+
+\vspace{0.8cm}
+
+{\LARGE\bfseries\color{azulUFSC}
+ESTIMAÇÃO DA POSE DE UM UAV\\[0.2cm]
+A PARTIR DE UM HELIPONTO ``H''
+}
+
+\vspace{0.5cm}
+
+{\large Visão clássica + PnP \emph{versus} YOLO-Pose + PnP}
+
+\vspace{0.7cm}
+
+\includegraphics[width=0.78\textwidth]{capa.png}
+
+\vspace{0.6cm}
+
+{\large\bfseries Relatório do Projeto Final}
+
+\vfill
+
+\begin{tabular}{rl}
+\textbf{Autores:} & Beatriz Martins \\
+                  & Rodrigo Cardoso Gonçalves \\
+                  & Duarte Coelho \\[0.3cm] % TODO: confirmar nomes completos
+\textbf{Professores:} & XXXXXXXX % TODO
+\end{tabular}
+
+\vfill
+\rule{0.45\textwidth}{0.4pt}
+
+\vspace{0.3cm}
+{\large Florianópolis -- SC\\ 2026}
+
+\end{center}
+\end{titlepage}
+
+\newpage
+\pagenumbering{arabic}
+
+% =========================================================
+% 1. RESUMO
+% =========================================================
+\begin{abstract}
+\noindent
+Este trabalho estima a posição e a orientação (6 DoF) de uma câmara a nadir, montada
+num UAV, em relação a um heliponto com um ``H'' dentro de um anel, para apoiar a
+aterragem sem GPS. Os 12 vértices do contorno do H são detetados de duas formas: por
+um \emph{pipeline} clássico em OpenCV (limiarização, contornos e homografia) e por uma
+rede YOLO26n-Pose treinada com imagens sintéticas. Nos dois casos, a pose é obtida
+com o mesmo módulo PnP (IPPE + Levenberg--Marquardt) e, em vídeo, estabilizada com o
+algoritmo de Viterbi. Num conjunto de teste sintético de 1002 imagens com H, o YOLO
+deteta o alvo em 96,5\,\% das imagens e o clássico em 53,1\,\%. A posição relativa
+fica dentro de 5\,\% da distância em 89,2\,\% e 46,4\,\% das imagens,
+respetivamente. Nas 523 imagens em que ambos detetam, o erro mediano de posição é de
+0,41\,cm (YOLO) e 0,97\,cm (clássico), e o de orientação é de 1,9° e 1,5°. O
+clássico é mais preciso perto (até cerca de 1,1\,m), mas falha com \emph{motion blur},
+oclusão e distância; o YOLO deteta até ao fim da gama testada (7,5\,m). Em vídeo
+1280$\times$720, o YOLO corre a 15,3\,FPS em CPU e a 19,9\,FPS em GPU; o clássico a
+5,0\,FPS (13,2\,FPS só com uma máscara).
+Código: \url{https://github.com/rcg2101/helipad-pose}.
+Restantes recursos na Secção~\ref{sec:recursos}.
+\end{abstract}
+
+% =========================================================
+% 2. INTRODUÇÃO
+% =========================================================
+\section{Introdução e motivação}
+
+A aterragem é uma das fases mais críticas de um voo autónomo. Com GPS degradado ou
+indisponível (interiores, junto a edifícios, interferência), o UAV precisa de outra
+referência de posição. Uma câmara a apontar para baixo e um alvo conhecido no chão
+permitem estimar a pose relativa ao alvo apenas com geometria projetiva.
+
+Existem marcadores fiduciais prontos a usar, como o ArUco~\cite{aruco}, que trazem a
+deteção e a pose resolvidas pela biblioteca. Escolhemos um heliponto ``H'' para
+construir o \emph{pipeline} completo de raiz: detetar os vértices, resolver a simetria
+do H, calcular a pose e avaliar o resultado. O H é também o símbolo usado em
+helipontos reais~\cite{icao}.
+
+Os objetivos foram:
+\begin{itemize}
+    \item estimar a pose 6 DoF da câmara (N, E, D, roll, pitch, yaw) em relação ao heliponto;
+    \item comparar uma deteção clássica com uma deteção por rede neuronal, com o mesmo
+          módulo de pose, em precisão, alcance, robustez e custo computacional.
+\end{itemize}
+
+As contribuições são: (i) um gerador de imagens sintéticas com pose exata, usado
+para treino e teste; (ii) dois detetores com a mesma interface; (iii) um módulo PnP
+com convenções NED/FRD verificadas e seleção temporal da solução com Viterbi;
+(iv) uma avaliação comparativa em seis métricas.
+
+% =========================================================
+% 3. TRABALHO RELACIONADO
+% =========================================================
+\section{Trabalho relacionado}
+
+\textbf{Métodos clássicos.} Patruno et al.~\cite{patruno2017} detetam o H por
+análise de \emph{blobs} (área, número de Euler, excentricidade e razões
+área/perímetro em relação ao anel), encontram os 12 cantos pelo raio de curvatura do
+contorno e calculam a pose por homografia. Reportam erros relativos inferiores a
+1\,\% na distância e a 4\,\% nos ângulos, em bancada, e cerca de 80\,ms por deteção em
+Matlab. Num trabalho posterior~\cite{patruno2019}, os mesmos autores usam um alvo com
+dois anéis e um H, numa estratégia de grosseiro para fino: o anel exterior longe, o
+H a distâncias médias e um anel interior na aterragem final. Os cantos do H são
+obtidos por uma assinatura de distância ponto-a-reta ao longo do contorno. Em voo,
+com \emph{ground truth} Vicon, reportam RMSE de 1,4\,cm e 1,0° a 10--30\,FPS num
+Odroid XU4. Outros trabalhos usam momentos de Hu e classificadores sobre
+\emph{blobs}~\cite{saripalli2003, sanchezlopez2014} ou deteção de segmentos e
+\emph{clustering}~\cite{lin2017}. O nosso alvo segue a geometria
+de~\cite{patruno2019} (H com $4x \times 5x$ e anel de raios $4x$ e $5x$), sem o anel
+interior.
+
+\textbf{Deteção de \emph{keypoints} com redes neuronais.} Redes como a
+HRNet~\cite{hrnet} preveem mapas de calor por \emph{keypoint}, com elevada precisão
+mas custo alto. A família YOLO-Pose~\cite{yolopose} deteta o objeto e regride os
+\emph{keypoints} numa única passagem, o que a torna adequada para tempo real. Usámos o
+YOLO26n-Pose da Ultralytics~\cite{ultralytics}.
+
+\textbf{Geometria do H.} O Anexo~14, Vol.~II da ICAO~\cite{icao} define a marca de
+identificação do heliponto como um H branco com 3\,m de altura, 1,8\,m de largura e
+traço de 0,4\,m. % TODO: confirmar estes valores na edição do Anexo 14 citada
+O nosso H é mais largo ($4x \times 5x$, com $x = 16{,}5$\,mm), para manter a geometria
+de~\cite{patruno2019} e caber numa folha A4.
+
+% =========================================================
+% 4. FUNDAMENTOS TEÓRICOS
+% =========================================================
+\section{Fundamentos teóricos}
+
+\subsection{Modelo de câmara}
+
+No modelo \emph{pinhole}~\cite{hartley}, um ponto $\mathbf{X}$ do alvo projeta-se no
+píxel $(u, v)$ por
+\begin{equation}
+s \begin{bmatrix} u \\ v \\ 1 \end{bmatrix}
+= \mathbf{K}\,[\mathbf{R} \mid \mathbf{t}]
+\begin{bmatrix} \mathbf{X} \\ 1 \end{bmatrix},
+\qquad
+\mathbf{K} = \begin{bmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{bmatrix},
+\label{eq:pinhole}
+\end{equation}
+onde $\mathbf{K}$ contém as distâncias focais e o ponto principal, em píxeis, e
+$(\mathbf{R}, \mathbf{t})$ levam o referencial do alvo ao da câmara. A lente
+acrescenta distorção radial ($k_1, k_2$) e tangencial ($p_1, p_2$), modelada pelo
+OpenCV~\cite{opencv_calib}. $\mathbf{K}$ e os coeficientes de distorção obtêm-se por
+calibração (Secção~\ref{sec:calib}).
+
+\subsection{O problema PnP e a ambiguidade do alvo plano}
+
+O \emph{Perspective-n-Point} (PnP) estima $(\mathbf{R}, \mathbf{t})$ a partir de $n$
+correspondências entre pontos 3D conhecidos e as suas projeções, minimizando o erro
+de reprojeção
+\begin{equation}
+\min_{\mathbf{R},\mathbf{t}} \sum_{i} \big\| \mathbf{p}_i - \pi(\mathbf{K}, \mathbf{R}\mathbf{X}_i + \mathbf{t}) \big\|^2 .
+\end{equation}
+Para um alvo plano, o IPPE~\cite{ippe} resolve o problema analiticamente a partir da
+homografia e devolve as \textbf{duas} soluções que um plano admite. Usamos
+\texttt{cv.solvePnPGeneric} com \texttt{SOLVEPNP\_IPPE}~\cite{opencv_pnp} e refinamos
+cada solução com Levenberg--Marquardt (\texttt{solvePnPRefineLM}). Não usamos RANSAC:
+os 12 pontos vêm de um único detetor e, no caso do clássico, de uma homografia já
+consistente, por isso não há \emph{outliers} isolados a rejeitar.
+
+As duas soluções têm a inclinação espelhada em relação à linha de vista. Com o alvo
+pequeno ou visto quase de frente, os erros de reprojeção das duas são quase
+iguais~\cite{schweighofer}, e escolher a de menor erro pode dar a orientação errada.
+A posição quase não muda entre as duas, o que é importante para a interpretação dos
+resultados (Secção~\ref{sec:resultados}).
+
+\subsection{Referenciais e ângulos de Euler}
+
+A pose é a da câmara em relação ao heliponto, com as convenções da aviação:
+heliponto em NED (N = topo do H, E = direita, D = para o chão) e câmara em FRD
+(F = topo da imagem, R = direita, D = eixo ótico). Os referenciais do OpenCV
+relacionam-se com estes por
+$\mathbf{X}_T = \mathbf{M}\,\mathbf{X}_{NED}$ e
+$\mathbf{X}_{cam} = \mathbf{M}\,\mathbf{X}_{FRD}$, com
+$\mathbf{M} = \left[\begin{smallmatrix} 0&1&0\\-1&0&0\\0&0&1 \end{smallmatrix}\right]$.
+A atitude segue a sequência 3-2-1:
+\begin{equation}
+\mathbf{R}_{NED\leftarrow FRD} = \mathbf{R}_z(\psi)\,\mathbf{R}_y(\theta)\,\mathbf{R}_x(\phi)
+= \mathbf{M}^{\mathsf T}\mathbf{R}^{\mathsf T}\mathbf{M},
+\end{equation}
+\begin{equation}
+\phi = \operatorname{atan2}(r_{32}, r_{33}), \quad
+\theta = -\arcsin(r_{31}), \quad
+\psi = \operatorname{atan2}(r_{21}, r_{11}),
+\end{equation}
+onde $r_{ij}$ são os elementos de $\mathbf{R}_{NED\leftarrow FRD}$. A posição da câmara
+é $\mathbf{p}_{NED} = \mathbf{M}^{\mathsf T}(-\mathbf{R}^{\mathsf T}\mathbf{t})$ e a
+altitude é $-D$.
+
+\subsection{Simetria do H e ordenação dos pontos}
+
+O H rodado 180° é igual a si próprio. Se os pontos forem numerados ao contrário, o
+PnP devolve uma pose com o yaw trocado em 180°. Por isso, o yaw só fica definido em
+$\pm 90^\circ$, e ambos os detetores têm de numerar os vértices de forma consistente:
+o vértice 0 é o canto superior esquerdo e a numeração segue no sentido horário
+(Figura~\ref{fig:modelo}). Uma numeração espelhada (esquerda $\leftrightarrow$
+direita) só é explicável com a câmara por baixo do chão; essas soluções são
+rejeitadas.
+
+\subsection{Enquadramento no processamento de imagem}
+
+O \emph{pipeline} pode ser lido com a classificação usual em processamento de imagem
+(Figura~\ref{fig:pipeline}):
+imagem $\rightarrow$ imagem (I$\rightarrow$I: cinzentos, filtragem, binarização),
+imagem $\rightarrow$ medida (I$\rightarrow$M: contornos e vértices, ou a rede neuronal)
+e medida $\rightarrow$ medida (M$\rightarrow$M: PnP, conversão para NED e Viterbi).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[
+    node distance=0.45cm and 0.45cm,
+    box/.style={draw, rounded corners, align=center, font=\small, minimum height=0.9cm, inner sep=4pt},
+    arr/.style={-Stealth, thick}]
+    \node[box, fill=gray!10] (cam) {Imagem\\1280$\times$720};
+    \node[box, fill=blue!8, right=of cam, yshift=0.75cm] (cl) {Clássico (OpenCV)\\I$\rightarrow$I + I$\rightarrow$M};
+    \node[box, fill=orange!12, right=of cam, yshift=-0.75cm] (yo) {YOLO26n-Pose\\I$\rightarrow$M};
+    \node[box, fill=gray!10, right=1.0cm of cam, xshift=3.4cm] (kp) {12 vértices\\+ confiança};
+    \node[box, fill=green!10, right=of kp] (pnp) {PnP IPPE + LM\\M$\rightarrow$M};
+    \node[box, fill=green!10, right=of pnp] (vit) {Viterbi\\(vídeo)};
+    \node[box, fill=gray!10, below=of vit] (out) {Pose NED/FRD};
+    \draw[arr] (cam.east) -- (cl.west);
+    \draw[arr] (cam.east) -- (yo.west);
+    \draw[arr] (cl.east) -- (kp.west);
+    \draw[arr] (yo.east) -- (kp.west);
+    \draw[arr] (kp) -- (pnp);
+    \draw[arr] (pnp) -- (vit);
+    \draw[arr] (vit) -- (out);
+\end{tikzpicture}
+\caption{\emph{Pipeline} do projeto. Os dois detetores têm a mesma interface e
+partilham o módulo de pose.}
+\label{fig:pipeline}
+\end{figure}
+
+% =========================================================
+% 5. DATASET
+% =========================================================
+\section{Dataset}
+
+\subsection{Gerador sintético}
+
+Não havia um dataset público com este alvo nem forma de medir a pose real das
+fotografias, por isso as imagens foram geradas sinteticamente
+(\texttt{data/generate\_dataset\_v5/gen\_synthetic\_v5.py}). Cada imagem é composta
+por:
+\begin{enumerate}[leftmargin=1.8em]
+    \item uma pose amostrada por hipercubo latino em roll, pitch, yaw e distância
+          (0,15 a 6,5\,m, uniforme em escala logarítmica), com todos os vértices
+          dentro da imagem, exceto em 12\,\% de imagens com o H parcialmente cortado;
+    \item um fundo: fotografias reais sem H (80\,\%) ou fundos procedimentais
+          (ruído, relva, asfalto, texto com muitas letras H);
+    \item o pad (papel com H e anel, com uma de nove formas exteriores, cor do papel e
+          da tinta variáveis e sujidade), projetado por homografia com a pose exata;
+    \item perturbações: objetos parecidos com partes do alvo, \emph{motion blur}
+          (65\,\% das imagens, até 2,5 larguras de traço), oclusão de um vértice
+          (15\,\%), gradientes de luz, sombras, gama, desfocagem, ruído e compressão
+          JPEG.
+\end{enumerate}
+Cerca de 12\,\% das imagens não têm H (negativos). A câmara é \emph{pinhole} sem
+distorção, com 1280$\times$720 píxeis e 70° de campo horizontal
+($f_x \approx 914$\,px). Esta aleatoriedade segue a ideia de \emph{domain
+randomization}~\cite{tobin}: variar tudo o que não importa para a rede aprender só o
+que importa.
+
+\subsection{Anotações e \emph{ground truth}}
+
+Cada imagem tem um ficheiro YOLO-Pose com a caixa do anel e os 12 vértices
+$(x, y, v)$, normalizados, com $v = 2$ (visível), $v = 1$ (tapado) ou $v = 0$ (fora da
+imagem). O \texttt{flip\_idx} indica ao YOLO que pontos trocar quando a imagem é
+espelhada no treino. Cada imagem tem também um JSON com a pose exata: $\mathbf{R}$,
+$\mathbf{t}$, posição NED e atitude. Como a imagem é gerada a partir dessa pose, o
+\emph{ground truth} é exato. O gerador verifica-o: a reprojeção da pose bate com os
+\emph{keypoints} anotados a menos de 0,05\,px, e o PnP aplicado às anotações recupera a
+pose (exceto nos casos da solução ambígua do IPPE).
+
+\subsection{Divisão e aumento de dados}
+
+\begin{itemize}
+    \item \textbf{Treino e validação:} dataset v3, gerado com uma versão anterior do
+          gerador com roll e pitch até $\pm 35^\circ$. O treino tem cerca de 7000 imagens
+          (438 iterações de 16 imagens por época). % TODO: confirmar n.º de imagens de treino e de validação do dataset v3
+    \item \textbf{Teste:} 1140 imagens geradas com o gerador v5 e outra semente (100),
+          com roll e pitch até $\pm 55^\circ$ (inclinação total até 65°): 1002 com H e 137
+          sem H. Uma imagem com a câmara abaixo do chão foi excluída.
+    \item \textbf{Aumento de dados no treino} (Ultralytics): HSV, translação (0,1),
+          escala (0,5), espelho horizontal (0,5), \emph{mosaic} (desligado nas últimas
+          10 épocas), RandAugment e \emph{random erasing} (0,4).
+\end{itemize}
+
+O teste usa o mesmo tipo de fundos e o mesmo gerador do treino, o que favorece o
+YOLO (Secção~\ref{sec:limitacoes}). Acima de 35° de inclinação, o teste está fora do
+que a rede viu no treino.
+
+Link para o dataset: \textbf{XXXXXXXX}. % TODO: link do dataset
+
+% =========================================================
+% 6. CALIBRAÇÃO E MODELO 3D
+% =========================================================
+\section{Calibração da câmara e modelo 3D}
+\label{sec:calib}
+
+A câmara usada no vídeo foi calibrada pelo método de Zhang~\cite{zhang} com um
+tabuleiro de xadrez com 6$\times$8 cantos internos e quadrados de 25\,mm~\cite{tabuleiro}
+(\texttt{src/pnp/calibrar\_camara.py}). Foram usadas as 58 fotografias tiradas, todas
+a 1280$\times$720. Os cantos são refinados a nível sub-píxel
+(\texttt{cornerSubPix}) e os parâmetros estimados com \texttt{calibrateCamera}. O erro
+de reprojeção ficou em 0,27\,px (RMS), abaixo do limite de cerca de 0,5\,px que
+usámos como critério:
+\[
+\mathbf{K} = \begin{bmatrix} 970{,}05 & 0 & 656{,}57 \\ 0 & 969{,}86 & 354{,}14 \\ 0 & 0 & 1 \end{bmatrix},
+\qquad
+(k_1, k_2, p_1, p_2, k_3) = (0{,}0334;\ -0{,}0341;\ -0{,}0006;\ 0{,}0036;\ 0).
+\]
+O resultado fica num ficheiro \texttt{.npz} por câmara (\texttt{K}, \texttt{dist} e a
+resolução), porque $\mathbf{K}$ só é válida para a câmara e a resolução em que foi
+calibrada.
+
+O modelo 3D do H (Figura~\ref{fig:modelo}) usa a unidade $x = 16{,}5$\,mm: largura
+$4x = 66$\,mm, altura $5x = 82{,}5$\,mm, traço $x$, anel com raios $4x$ e $5x$. Os
+12 vértices ficam no plano $Z = 0$ do alvo, em metros.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.62]
+    \draw[line width=6.2pt, gray!55] (0,0) circle (4.5);
+    \filldraw[fill=black!85, draw=black]
+      (-2,2.5) -- (-1,2.5) -- (-1,0.5) -- (1,0.5) -- (1,2.5) -- (2,2.5) --
+      (2,-2.5) -- (1,-2.5) -- (1,-0.5) -- (-1,-0.5) -- (-1,-2.5) -- (-2,-2.5) -- cycle;
+    \foreach \x/\y/\n/\a in {-2/2.5/0/135, -1/2.5/1/45, -1/0.5/2/45, 1/0.5/3/135,
+                             1/2.5/4/135, 2/2.5/5/45, 2/-2.5/6/-45, 1/-2.5/7/-135,
+                             1/-0.5/8/-135, -1/-0.5/9/-45, -1/-2.5/10/-45, -2/-2.5/11/-135} {
+        \fill[green!70!black] (\x,\y) circle (2.6pt);
+        \node[font=\small\bfseries, magenta] at ($(\x,\y)+(\a:0.42)$) {\n};
+    }
+    \draw[-Stealth, very thick, red] (0,0) -- (0,1.9) node[above, font=\small] {N};
+    \draw[-Stealth, very thick, green!60!black] (0,0) -- (1.9,0) node[right, font=\small] {E};
+    \fill[blue] (0,0) circle (3pt);
+    \node[blue, font=\small, below left] at (0,0) {D};
+    % cotas
+    \draw[|-|] (-2,-3.2) -- (2,-3.2) node[midway, below, font=\small] {$4x$};
+    \draw[|-|] (-2.7,-2.5) -- (-2.7,2.5) node[midway, left, font=\small] {$5x$};
+    \draw[|-|] (-2,3.1) -- (-1,3.1) node[midway, above, font=\small] {$x$};
+    \draw[dashed] (0,0) -- (45:4) node[pos=0.75, above left, font=\small] {$4x$};
+    \draw[dashed] (0,0) -- (-30:5) node[pos=0.85, below, font=\small] {$5x$};
+\end{tikzpicture}
+\caption{Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$
+($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para
+dentro do papel).}
+\label{fig:modelo}
+\end{figure}
+
+% =========================================================
+% 7. MÉTODO 1: CLÁSSICO
+% =========================================================
+\section{Método 1: visão clássica + PnP}
+
+O detetor clássico (\texttt{src/classical/classical\_analise.py}) segue estes passos
+(Figura~\ref{fig:classico}):
+\begin{enumerate}[leftmargin=1.8em]
+    \item \textbf{Pré-processamento.} Conversão para cinzentos e filtro gaussiano
+          com $\sigma = 1$\,px, para reduzir o ruído sem arredondar os cantos.
+    \item \textbf{Binarização em três máscaras}, com a tinta escura a branco: Otsu
+          global~\cite{otsu}, limiar adaptativo pela média local com janela fina
+          ($\approx$ 1/24 do lado menor da imagem) e com janela larga ($\approx$ 1/6).
+          O Otsu funciona com luz uniforme; as adaptativas aguentam gradientes e
+          sombras.
+    \item \textbf{Procura do anel.} Os contornos são extraídos com hierarquia de dois
+          níveis~\cite{suzuki}. Um contorno exterior com um buraco é candidato a anel se
+          as elipses ajustadas ao exterior e ao interior forem concêntricas, com
+          resíduo de ajuste pequeno, achatamento menor que 4:1 e razão de áreas entre
+          0,50 e 0,78 (o valor teórico é $(4/5)^2 = 0{,}64$).
+    \item \textbf{Procura do H} dentro do anel: um contorno com área entre 8\,\% e
+          45\,\% da área interior do anel, centrado nele e com solidez
+          (área / área do invólucro convexo) entre 0,45 e 0,78 (teórica: 0,60). Se não
+          houver anel, procura-se o H isolado com os mesmos critérios.
+    \item \textbf{Extração dos 12 vértices.} O contorno do H é simplificado com
+          Douglas--Peucker~\cite{douglas} (\texttt{approxPolyDP}) para 12 tolerâncias
+          entre 0,8\,\% e 5\,\% do perímetro. Para cada polígono com exatamente 12
+          vértices e cada um dos 12 deslocamentos cíclicos da numeração, ajusta-se a
+          homografia modelo $\rightarrow$ imagem (\texttt{findHomography}) e guarda-se
+          a de menor erro RMS. Os vértices finais são os do modelo projetados por essa
+          homografia, o que garante que os 12 pontos formam um H coerente.
+    \item \textbf{Simetria de 180°.} Das duas numerações possíveis, escolhe-se aquela
+          em que o topo do H aponta mais para cima na imagem. Com a câmara nivelada,
+          isto coincide com as anotações; com inclinação forte e yaw perto de 90°,
+          pode falhar (cerca de 0,3\,\% das poses do gerador).
+    \item \textbf{Validação.} A deteção é aceite se a IoU entre o H projetado e a
+          máscara do contorno for pelo menos 0,80. Das três máscaras, fica a de maior
+          IoU.
+\end{enumerate}
+O clássico não dá confiança por ponto: se deteta, os 12 vértices entram no PnP. A
+versão de tempo real (\texttt{classical\_webcam.py}) usa só a máscara adaptativa larga.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.92\textwidth]{classico_fases.png}
+\caption{Fases do detetor clássico numa imagem sintética: original, cinzentos com
+filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara),
+contornos (anel a verde, H a vermelho), máscara do H e vértices finais.}
+\label{fig:classico}
+\end{figure}
+
+% =========================================================
+% 8. MÉTODO 2: YOLO
+% =========================================================
+\section{Método 2: YOLO-Pose + PnP}
+
+\textbf{Arquitetura.} Usámos o YOLO26n-Pose da Ultralytics~\cite{ultralytics}, a
+versão \emph{nano} (3,26 milhões de parâmetros, 8,6 GFLOPs a 640\,px). A rede tem um
+\emph{backbone} convolucional, um \emph{neck} que junta várias escalas e uma cabeça
+que prevê, para cada deteção, a caixa, a classe (uma: ``H'') e os 12
+\emph{keypoints} com a respetiva confiança. Escolhemos a versão \emph{nano} por ser a
+que tem hipótese de correr num computador de bordo.
+
+\textbf{Treino.} Partimos dos pesos pré-treinados no COCO-Pose e fizemos
+\emph{fine-tuning} no dataset v3 (\texttt{src/yolo/train\_yolo.py}). A
+Tabela~\ref{tab:treino} resume os hiperparâmetros. O treino demorou 6,1\,h numa GPU
+de um servidor DGX. % TODO: modelo exato da GPU
+Testámos também o YOLO11n, o YOLO26s e a resolução de 1280\,px; com o dataset v3, o
+YOLO26n a 640\,px teve praticamente o mesmo mAP que a 1280\,px (0,993 contra 0,995)
+e é cerca de 4 vezes mais leve, por isso foi o escolhido (\texttt{y26n-2-db-3}).
+% TODO: o args.yaml deste run diz "name: y26n-7-db-2"; confirmar que é o treino com o dataset v3
+
+\begin{table}[htb]
+\centering
+\caption{Treino do modelo escolhido (\texttt{y26n-2-db-3}).}
+\label{tab:treino}
+\small
+\begin{tabular}{ll@{\qquad}ll}
+\toprule
+Modelo base & yolo26n-pose (COCO) & Épocas & 150 (\emph{patience} 30) \\
+Resolução & 640\,px & Melhor época & 102 \\
+Lote & 16 & Otimizador & MuSGD (auto) \\
+Taxa de aprendizagem & 0,01 $\rightarrow$ 0,0001 & \emph{Weight decay} & 0,0005 \\
+Peso da perda de pose & 12 & Tempo & 6,1\,h (GPU) \\
+\midrule
+mAP50 \emph{keypoints} (val.) & 0,995 & mAP50-95 \emph{keypoints} (val.) & 0,993 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A Figura~\ref{fig:treino} mostra as curvas de treino. As perdas de validação descem
+sem voltar a subir, ou seja, não há sinais de \emph{overfitting} ao dataset v3. O mAP
+de validação satura perto de 1 porque a validação vem do mesmo gerador do treino; por
+isso, a avaliação que conta é a da Secção~\ref{sec:resultados}, com outro gerador,
+outra semente e inclinações maiores.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{yolo_treino.png}
+\caption{Curvas de treino do \texttt{y26n-2-db-3}: perdas de treino e de validação
+(caixa, pose, objetividade dos \emph{keypoints}, classe) e métricas de validação
+(precisão, \emph{recall} e mAP da caixa B e dos \emph{keypoints} P).}
+\label{fig:treino}
+\end{figure}
+
+\textbf{Inferência.} A imagem é reduzida a 640\,px, com limiar de confiança 0,25 para
+a caixa. Fica a deteção de maior confiança, e só entram no PnP os vértices com
+confiança $c_i \geq 0{,}5$ (pelo menos 4). O espelho horizontal no treino, com o
+\texttt{flip\_idx}, mantém a numeração consistente com o modelo.
+
+% =========================================================
+% 9. MÓDULO DE POSE
+% =========================================================
+\section{Módulo de estimação de pose}
+
+O módulo de pose (\texttt{src/pnp/pose\_h\_lib.py}) é comum aos dois métodos. A
+interface é a mesma para os dois detetores (\texttt{src/compare/detectors.py}):
+\begin{center}
+\texttt{pts, conf = detect\_h(imagem)} $\;\rightarrow\;$
+\texttt{estimate\_pose(pts, conf, K, dist)},
+\end{center}
+com \texttt{pts} de dimensão $12 \times 2$ (NaN quando falta um ponto) e
+\texttt{conf} de dimensão 12. O módulo:
+\begin{enumerate}[leftmargin=1.8em]
+    \item filtra os pontos com $c_i \geq 0{,}5$ e exige pelo menos 4;
+    \item calcula as duas soluções do IPPE, refina-as com LM e descarta as
+          fisicamente impossíveis (alvo atrás da câmara ou câmara abaixo do chão);
+    \item converte cada solução para atitude (roll, pitch, yaw), posição NED e
+          altitude, e calcula o erro de reprojeção;
+    \item numa imagem isolada, devolve a solução de menor reprojeção, e também o erro
+          da outra: se forem parecidos, a pose é ambígua;
+    \item em vídeo, guarda as soluções dos últimos 10 frames e escolhe a sequência
+          que minimiza
+          $\sum_k e_{\text{reproj},k} + \lambda \sum_k \angle(\mathbf{R}_{k-1}, \mathbf{R}_k)$
+          com o algoritmo de Viterbi~\cite{viterbi} ($\lambda = 1$\,px/grau). Um salto
+          entre as duas soluções custa dezenas de graus, por isso o Viterbi segue a
+          solução coerente no tempo;
+    \item desenha os eixos N, E e D do heliponto na imagem (\texttt{draw\_ned\_axes}).
+\end{enumerate}
+As convenções foram verificadas de forma independente do gerador
+(\texttt{src/pnp/debug\_pose/}): com 3000 poses aleatórias e casos de sentido físico
+conhecido (câmara a Sul, pitch positivo, etc.), o PnP recupera a pose usada para
+gerar os pontos com erro desprezável. Aplicado às anotações de 400 imagens do
+gerador, o erro máximo foi de 0,016° e 0,03\,\% da distância, devido apenas ao
+arredondamento das anotações.
+
+% =========================================================
+% 10. RESULTADOS
+% =========================================================
+\section{Resultados e avaliação}
+\label{sec:resultados}
+
+\subsection{Métricas}
+
+As métricas 1 a 3 foram medidas no conjunto de teste sintético
+(\texttt{src/compare/eval\_dataset.py}), com a pose de cada imagem isolada (sem
+Viterbi). As métricas 4 a 6 foram medidas num vídeo real
+(\texttt{src/compare/bench\_video.py}). Cada imagem com H fica numa classe:
+\begin{itemize}
+    \item \textbf{correta}: erro de posição $\leq 5\,\%$ da distância e erro de
+          orientação $\leq 5^\circ$;
+    \item \textbf{só posição}: posição certa, orientação errada;
+    \item \textbf{posição errada};
+    \item \textbf{sem pose}: não detetou, ou o PnP falhou.
+\end{itemize}
+A ``posição'' é o vetor câmara $\rightarrow$ H ($\mathbf{t}$). Separámos a classe
+``só posição'' porque, num UAV, a posição e o yaw são o que o controlador usa, e o
+roll e o pitch vêm da IMU. Como referência, passámos também os vértices anotados pelo
+mesmo PnP (``anotado''), o que dá 100\,\% de poses corretas e confirma que os erros
+vêm dos detetores e não do PnP.
+
+\subsection{Precisão da pose (métrica 1)}
+
+\begin{table}[htb]
+\centering
+\caption{Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros
+medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose.}
+\label{tab:dataset}
+\small
+\begin{tabular}{lrr}
+\toprule
+ & \textbf{Clássico} & \textbf{YOLO} \\
+\midrule
+Detetado (\%) & 53,1 & 96,5 \\
+Pose correta (\%) & 41,5 & 59,2 \\
+Só posição certa (\%) & 4,9 & 30,0 \\
+Posição errada (\%) & 6,7 & 7,2 \\
+Sem pose (\%) & 46,9 & 3,6 \\
+Falsos positivos nas imagens sem H (\%) & 5,1 & 0,0 \\
+\midrule
+Erro de posição, mediana (cm / \% da distância) & 0,97 / 1,37 & 0,41 / 0,66 \\
+Erro de posição, p95 (cm / \%) & 15,5 / 6,5 & 4,5 / 2,7 \\
+Erro de orientação, mediana (°) & 1,53 & 1,88 \\
+Erro de yaw, mediana (°) & 0,40 & 0,75 \\
+Erro de orientação, p95 (°) & 43,9 & 82,5 \\
+\midrule
+Pose correta, inclinação até 35° / acima (\%) & 42,8 / 40,6 & 70,5 / 50,7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O YOLO deteta quase sempre e acerta a posição em 89,2\,\% das imagens (contra
+46,4\,\% do clássico). Mas 30\,\% das imagens do YOLO têm a posição certa e a
+orientação errada. Em 140 dessas 301 imagens, a outra solução do IPPE estava certa: é
+a ambiguidade do alvo plano, que numa imagem isolada não se consegue resolver e que,
+em vídeo, o Viterbi resolve. Em 160 delas, o yaw estava certo; o erro está no roll e
+no pitch. O clássico tem menos casos destes porque, quando deteta, os vértices vêm de
+uma homografia ajustada a todo o contorno e são mais precisos.
+
+O clássico tem 5,1\,\% de falsos positivos nas imagens sem H; em 5 de 7 casos, o que
+detetou foram letras H reais em fundos com texto. O YOLO não teve nenhum.
+
+\subsection{Distância máxima (métrica 2)}
+
+Nas imagens limpas (sem \emph{blur} nem H tapado ou cortado), o clássico deteta em
+pelo menos 90\,\% das imagens até cerca de 1,8\,m (H com 33\,px de largura); o YOLO
+mantém-se acima de 90\,\% até ao fim da gama testada (7,5\,m, H com 8\,px). A
+posição certa em pelo menos 90\,\% das imagens chega a 1,1\,m no clássico e a
+cerca de 3\,m no YOLO. Até 1,1\,m, o clássico dá mais poses corretas (96 a 100\,\%
+contra 77 a 91\,\%), porque os seus vértices são mais precisos
+(Figura~\ref{fig:comparacao}, coluna da esquerda). Os limites indicados são os
+extremos de intervalos logarítmicos largos, por isso são aproximados.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=\textwidth]{comparacao.png}
+\caption{Percentagem de imagens detetadas, com posição certa e com pose correta, em
+função da distância (imagens limpas), do comprimento do \emph{motion blur} e do
+número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma
+controlada).}
+\label{fig:comparacao}
+\end{figure}
+
+\subsection{Robustez a oclusão e \emph{blur} (métrica 3)}
+
+Para isolar cada efeito, perturbámos as mesmas 272 imagens limpas (até 2,5\,m) com
+\emph{motion blur} de comprimento crescente e com discos a tapar 1 a 4 vértices
+(Figura~\ref{fig:comparacao}). Com \emph{blur} de 2 larguras de traço, o clássico
+deixa praticamente de detetar (0,7\,\%), enquanto o YOLO ainda deteta 93,0\,\% e dá
+51,1\,\% de poses corretas. O \emph{blur} une o traço do H ao anel e destrói o
+contorno de que o clássico depende. Com 4 vértices tapados, as poses corretas do
+clássico caem de 85\,\% para 30\,\%; as do YOLO mantêm-se em 74\,\%.
+
+Estes discos são pequenos (não chegam aos vértices vizinhos). Com as oclusões maiores
+do próprio gerador, o YOLO também perde: com 2 ou mais vértices tapados, as poses
+corretas descem para 44 a 52\,\%. O resultado depende muito do tamanho da oclusão.
+
+\subsection{FPS, recursos e latência (métricas 4 a 6)}
+
+As métricas de tempo foram medidas num vídeo de 1140 frames, 1280$\times$720,
+gravado com a câmara calibrada (Tabela~\ref{tab:video}). Cada configuração correu
+num processo separado, no mesmo portátil (AMD Ryzen, 16 núcleos lógicos; GPU NVIDIA
+RTX 4060 Laptop), com detetor, PnP e Viterbi.
+% TODO: atualizar com a corrida em modo turbo, se for repetida
+
+\begin{table}[htb]
+\centering
+\caption{Desempenho em vídeo (1140 frames, 1280$\times$720). A latência é deteção +
+PnP + Viterbi por frame; o FPS inclui a leitura do vídeo.}
+\label{tab:video}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & \textbf{Clássico} & \textbf{Clássico} & \textbf{YOLO} & \textbf{YOLO} \\
+ & \textbf{3 máscaras} & \textbf{1 máscara} & \textbf{CPU} & \textbf{GPU} \\
+\midrule
+FPS & 5,0 & 13,2 & 15,3 & 19,9 \\
+Latência média / p95 (ms) & 199 / 376 & 74 / 129 & 63 / 75 & 47 / 59 \\
+Deteção, média (ms) & 198,2 & 73,1 & 60,7 & 44,9 \\
+PnP + Viterbi, média (ms) & 0,7 & 0,5 & 2,4 & 2,3 \\
+CPU (núcleos ocupados) & 1,2 & 1,5 & 8,0 & 1,2 \\
+RAM, pico (MB) & 192 & 180 & 837 & 1436 \\
+VRAM, pico reservado (MB) & -- & -- & -- & 74 \\
+Frames com deteção (\%) & 48,8 & 36,8 & 98,4 & 98,4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O PnP e o Viterbi custam menos de 3\,ms: o tempo está quase todo na deteção. O
+clássico com 3 máscaras é o mais lento e tem a latência mais irregular, porque o
+tempo depende do número de contornos na imagem (os frames sem deteção são os mais
+lentos). Usar só uma máscara torna-o 2,7 vezes mais rápido, mas a deteção desce de
+48,8\,\% para 36,8\,\% dos frames. O YOLO tem latência estável e usa 8 núcleos em CPU.
+O ganho da GPU (1,3 vezes) é menor do que o esperado para um modelo \emph{nano}; não
+investigámos se se deve ao modo de energia do portátil ou ao pré-processamento em
+CPU. As percentagens de deteção no vídeo não indicam se a pose está certa, porque o
+vídeo não tem \emph{ground truth}.
+
+\subsection{Exemplos qualitativos}
+
+A capa mostra uma imagem sintética com o H numerado e os eixos N, E e D. A
+Figura~\ref{fig:classico} mostra uma deteção clássica bem-sucedida. Os casos de falha
+típicos são: o clássico com \emph{blur} forte, H pequeno ou anel tapado; o YOLO com a
+solução IPPE errada em imagens isoladas, com o H pequeno e visto quase de frente.
+% TODO: acrescentar 2-3 imagens reais do vídeo (sucesso e falha de cada método)
+
+% =========================================================
+% 11. DISCUSSÃO
+% =========================================================
+\section{Discussão}
+
+\textbf{Precisão.} Quando ambos detetam, os erros medianos são da mesma ordem
+(menos de 1\,cm e 2°). O clássico é mais preciso na orientação e perto do alvo,
+porque os vértices vêm de uma homografia ajustada a todo o contorno. O YOLO é mais
+preciso na posição e tem menos erros grosseiros de posição (p95 de 2,7\,\% contra
+6,5\,\% da distância).
+
+\textbf{Robustez e alcance.} Aqui o YOLO é claramente melhor: deteta 96,5\,\% contra
+53,1\,\%, até 7,5\,m contra cerca de 1,8\,m, e aguenta \emph{blur} e oclusões
+pequenas. O clássico depende de um contorno fechado e bem separado do anel, que o
+\emph{blur}, a oclusão e a distância destroem.
+
+\textbf{Custo.} O clássico usa 4 a 8 vezes menos RAM e não precisa de GPU nem de
+bibliotecas de \emph{deep learning}. O YOLO é mais rápido do que o clássico com 3
+máscaras e tem latência mais previsível.
+
+\textbf{Comparação com Patruno et al.} Os erros relativos do
+clássico (mediana de 1,4\,\% da distância) são da mesma ordem dos de~\cite{patruno2017}
+(abaixo de 1\,\% em bancada). As condições são diferentes: eles usam imagens reais com
+o alvo de frente e controlado, e nós imagens sintéticas com inclinações até 65°,
+\emph{blur} e oclusão. A diferença mais importante está no tempo: \cite{patruno2019}
+corre a 10--30\,FPS em C++ num Odroid, com imagens de 752$\times$480 e procura
+limitada à região do frame anterior; o nosso clássico, em Python, a 1280$\times$720 e
+na imagem inteira, corre a 5\,FPS. O anel interior de~\cite{patruno2019} resolve
+também a fase final da aterragem, quando o H já não cabe na imagem, que o nosso alvo
+não cobre.
+
+\textbf{Que método usar a bordo.} Para a aproximação, com o UAV longe e em movimento,
+o YOLO é a melhor opção, idealmente numa Jetson com GPU. Para a fase final, perto e
+devagar, o clássico com uma máscara é preciso e corre num Raspberry Pi sem acelerador.
+Os dois podem ser combinados: o YOLO encontra o H e o clássico refina os vértices
+numa região pequena da imagem. Em qualquer caso, a orientação deve vir do Viterbi
+(ou da IMU), e não de uma imagem isolada.
+
+\subsection{Limitações}
+\label{sec:limitacoes}
+
+\begin{itemize}
+    \item A precisão foi medida só em imagens sintéticas, sem distorção de lente e com
+          $\mathbf{K}$ exata. Com uma câmara real, os erros serão maiores.
+    \item O YOLO foi treinado com o mesmo tipo de gerador e as mesmas fotografias de
+          fundo do teste, o que o pode favorecer.
+    \item O \texttt{approxPolyDP} coloca os vértices ligeiramente para dentro do H, e o
+          clássico sobrestima a distância em cerca de 1\,\% (até 4\,\% a 2--3\,m).
+    \item O vídeo não tem \emph{ground truth}: mede tempos e taxa de deteção, não
+          precisão.
+\end{itemize}
+
+% =========================================================
+% 12. CONCLUSÕES
+% =========================================================
+\section{Conclusões e trabalho futuro}
+
+Construímos um \emph{pipeline} completo de estimação de pose a partir de um
+heliponto H, com dois detetores e um módulo de pose comum. Com o mesmo PnP, o
+YOLO26n-Pose é muito mais robusto e tem maior alcance, e o detetor clássico é
+ligeiramente mais preciso na orientação quando deteta, sobretudo perto do alvo. A
+ambiguidade do alvo plano é a principal fonte de orientações erradas numa imagem
+isolada; em vídeo, o Viterbi resolve a maior parte dos casos.
+
+Trabalho futuro:
+\begin{itemize}
+    \item testes em voo real, com \emph{ground truth} de posição (sistema de captura de
+          movimento ou GPS RTK);
+    \item fusão com a IMU num filtro de Kalman estendido;
+    \item exportar o modelo para TensorRT numa Jetson, ou para NCNN num Raspberry Pi;
+    \item refinar os vértices do clássico com o ajuste de retas às arestas do
+          contorno, a nível sub-píxel. Num teste em 180 imagens, isto reduziu o erro
+          mediano de posição de 1,03\,\% para 0,30\,\% e o de rotação de 0,80° para
+          0,50°;
+    \item treinar o YOLO com inclinações até 55° e acrescentar um anel interior ao
+          alvo para a fase final da aterragem.
+\end{itemize}
+
+% =========================================================
+% 13. RECURSOS
+% =========================================================
+\section{Recursos do projeto}
+\label{sec:recursos}
+
+\begin{center}
+\begin{tabularx}{0.92\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Código} & \url{https://github.com/rcg2101/helipad-pose} \\
+\textbf{\emph{Checkpoint} da rede} & \texttt{src/yolo/runs/train/y26n-2-db-3/weights/best.pt}
+  (no repositório). É o ficheiro com os pesos treinados, que se carrega com
+  \texttt{YOLO("best.pt")}. \\
+\textbf{Dataset} & XXXXXXXX \\ % TODO
+\textbf{Apresentação} & XXXXXXXX \\ % TODO: link do Google Slides
+\textbf{Vídeo} & XXXXXXXX \\ % TODO: link do YouTube
+\bottomrule
+\end{tabularx}
+\end{center}
+
+O repositório inclui os scripts de calibração, treino, inferência e avaliação, e os
+resultados da comparação em \texttt{src/compare/results/}. As instruções estão no
+README de cada pasta.
+
+% =========================================================
+% 14. DIVISÃO DE TRABALHO
+% =========================================================
+\section{Divisão de trabalho}
+
+\begin{itemize}
+    \item \textbf{Beatriz Martins:} método clássico.
+    \item \textbf{Rodrigo Cardoso Gonçalves:} método neuronal (dataset e treino YOLO).
+    \item \textbf{Duarte Coelho:} PnP, calibração da câmara e métricas.
+\end{itemize}
+
+% =========================================================
+% 15. REFERÊNCIAS
+% =========================================================
+\begin{thebibliography}{99}
+
+\bibitem{patruno2017}
+PATRUNO, C.; NITTI, M.; STELLA, E.; D'ORAZIO, T.
+Helipad detection for accurate UAV pose estimation by means of a visual sensor.
+\textit{International Journal of Advanced Robotic Systems}, v. 14, n. 5, p. 1--15, 2017.
+DOI: \url{https://doi.org/10.1177/1729881417731083}.
+
+\bibitem{patruno2019}
+PATRUNO, C.; NITTI, M.; PETITTI, A.; STELLA, E.; D'ORAZIO, T.
+A vision-based approach for unmanned aerial vehicle landing.
+\textit{Journal of Intelligent \& Robotic Systems}, v. 95, p. 645--664, 2019.
+DOI: \url{https://doi.org/10.1007/s10846-018-0933-2}.
+
+\bibitem{saripalli2003}
+SARIPALLI, S.; MONTGOMERY, J. F.; SUKHATME, G. S.
+Visually guided landing of an unmanned aerial vehicle.
+\textit{IEEE Transactions on Robotics and Automation}, v. 19, n. 3, p. 371--380, 2003.
+
+\bibitem{sanchezlopez2014}
+SANCHEZ-LOPEZ, J. L.; PESTANA, J.; SARIPALLI, S.; CAMPOY, P.
+An approach toward visual autonomous ship board landing of a VTOL UAV.
+\textit{Journal of Intelligent \& Robotic Systems}, v. 74, n. 1--2, p. 113--127, 2014.
+
+\bibitem{lin2017}
+LIN, S.; GARRATT, M. A.; LAMBERT, A. J.
+Monocular vision-based real-time target recognition and tracking for autonomously
+landing an UAV in a cluttered shipboard environment.
+\textit{Autonomous Robots}, v. 41, n. 4, p. 881--901, 2017.
+
+\bibitem{aruco}
+GARRIDO-JURADO, S.; MUÑOZ-SALINAS, R.; MADRID-CUEVAS, F. J.; MARÍN-JIMÉNEZ, M. J.
+Automatic generation and detection of highly reliable fiducial markers under occlusion.
+\textit{Pattern Recognition}, v. 47, n. 6, p. 2280--2292, 2014.
+
+\bibitem{icao}
+INTERNATIONAL CIVIL AVIATION ORGANIZATION.
+\textit{Annex 14 to the Convention on International Civil Aviation -- Aerodromes,
+Volume II: Heliports}. Montreal: ICAO. % TODO: edição e ano
+
+\bibitem{hrnet}
+SUN, K.; XIAO, B.; LIU, D.; WANG, J.
+Deep high-resolution representation learning for human pose estimation.
+In: \textit{IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 2019, p. 5693--5703.
+
+\bibitem{yolopose}
+MAJI, D.; NAGORI, S.; MATHEW, M.; PODDAR, D.
+YOLO-Pose: enhancing YOLO for multi person pose estimation using object keypoint
+similarity loss. In: \textit{IEEE/CVF CVPR Workshops}, 2022, p. 2637--2646.
+
+\bibitem{ultralytics}
+JOCHER, G.; QIU, J. \textit{Ultralytics YOLO} (YOLO26). Software, 2026.
+Disponível em: \url{https://github.com/ultralytics/ultralytics}.
+Documentação: \url{https://docs.ultralytics.com}.
+
+\bibitem{hartley}
+HARTLEY, R.; ZISSERMAN, A.
+\textit{Multiple View Geometry in Computer Vision}. 2. ed. Cambridge University Press, 2003.
+
+\bibitem{zhang}
+ZHANG, Z.
+A flexible new technique for camera calibration.
+\textit{IEEE Transactions on Pattern Analysis and Machine Intelligence}, v. 22, n. 11,
+p. 1330--1334, 2000.
+
+\bibitem{ippe}
+COLLINS, T.; BARTOLI, A.
+Infinitesimal plane-based pose estimation.
+\textit{International Journal of Computer Vision}, v. 109, n. 3, p. 252--286, 2014.
+
+\bibitem{schweighofer}
+SCHWEIGHOFER, G.; PINZ, A.
+Robust pose estimation from a planar target.
+\textit{IEEE Transactions on Pattern Analysis and Machine Intelligence}, v. 28, n. 12,
+p. 2024--2030, 2006.
+
+\bibitem{otsu}
+OTSU, N.
+A threshold selection method from gray-level histograms.
+\textit{IEEE Transactions on Systems, Man, and Cybernetics}, v. 9, n. 1, p. 62--66, 1979.
+
+\bibitem{suzuki}
+SUZUKI, S.; ABE, K.
+Topological structural analysis of digitized binary images by border following.
+\textit{Computer Vision, Graphics, and Image Processing}, v. 30, n. 1, p. 32--46, 1985.
+
+\bibitem{douglas}
+DOUGLAS, D. H.; PEUCKER, T. K.
+Algorithms for the reduction of the number of points required to represent a digitized
+line or its caricature. \textit{Cartographica}, v. 10, n. 2, p. 112--122, 1973.
+
+\bibitem{viterbi}
+VITERBI, A. J.
+Error bounds for convolutional codes and an asymptotically optimum decoding algorithm.
+\textit{IEEE Transactions on Information Theory}, v. 13, n. 2, p. 260--269, 1967.
+
+\bibitem{tobin}
+TOBIN, J. et al.
+Domain randomization for transferring deep neural networks from simulation to the real
+world. In: \textit{IEEE/RSJ IROS}, 2017, p. 23--30.
+
+\bibitem{opencv_calib}
+OPENCV. \textit{Camera Calibration and 3D Reconstruction (calib3d)}.
+Disponível em: \url{https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html}.
+
+\bibitem{opencv_pnp}
+OPENCV. \textit{Perspective-n-Point (PnP) pose computation}.
+Disponível em: \url{https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html}.
+
+\bibitem{tabuleiro}
+CHEN-ZHU. \textit{OpenCV\_Chessboard8x6.pdf}.
+Disponível em: \url{https://github.com/chen-zhu/Camera-Calibration-OpenCV/blob/master/OpenCV_Chessboard8x6.pdf}.
+
+\end{thebibliography}
+
+% =========================================================
+% 16. ANEXO: IA GENERATIVA
+% =========================================================
+\newpage
+\appendix
+\section{Uso de IA generativa}
+
+\textbf{Declaração.} Usámos IA generativa no desenvolvimento do código e na
+preparação deste relatório. Os scripts YOLO mais simples (treino e inferência)
+baseiam-se nos exemplos da documentação da Ultralytics. O restante código foi
+escrito com apoio de IA. Revimos, corremos e testámos todo o código, e as decisões
+de método (alvo, métricas, critérios de sucesso, escolha do modelo) foram nossas.
+
+\textbf{Ferramentas usadas.}
+\begin{itemize}
+    \item Claude Code (Anthropic), modelo Claude Opus 5.5: organização e limpeza do
+          repositório, convenções de pose, Viterbi, scripts de comparação e
+          rascunho deste relatório.
+    \item XXXXXXXX % TODO: outras ferramentas (ex.: ChatGPT, GitHub Copilot), quem as usou e para quê
+\end{itemize}
+
+\textbf{Prompts.} Não registámos todos os prompts. Abaixo estão os principais de uma
+das sessões de Claude Code, por ordem (o primeiro bloco da comparação está resumido,
+porque era longo).
+% TODO: acrescentar os prompts das outras sessões e ferramentas que ainda existam no histórico
+
+{\small
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
+    \item ``para calibrar a camara e obter a matriz como faço? depois como está a ser
+          guardada a matriz para uso no pnp?''
+    \item ``adiciona uma variável para escolher o nome do .npz''
+    \item ``nao há stresse, eu vou criar um .npz para cada camara [\ldots] talvez deva
+          haver mais de uma pasta de fotos e no calibracao estar em cima a escolha da
+          pasta junto com a escolha do nome''
+    \item ``eu acho que o output do pnp n usa o mesmo referencial que as anotações
+          [\ldots] faz debug disso por favor. n mudes código já''
+    \item ``eu quero calcular a pose da camara em relação ao helipad, [\ldots] o
+          referencial do helipad tem de ser o NED. cria uma pasta debug\_pose em pnp
+          [\ldots] antes de mudares diz-me se a geração da pose no dataset está de
+          acordo''
+    \item ``há um problema que já existia ants: quando o pitch é negativo, o eixo z
+          passa a apopntar para fora do h [\ldots]''
+    \item ``ok, melhorou bastante com o npz novo, mas de facto continua a acontecer a
+          inversão do Z [\ldots] pose ambigua nem sei o que isso é e o que a causa''
+    \item ``eu quero penalizar muito o graud e salto, quanto ponho\textasciitilde{}. tbm n percebo
+          porque a altitude n fica negativa quando isso acontece''
+    \item ``ok, muito melhor, mas isso n se aplica a imagens estáticas não é? [\ldots]
+          tira o uso de max\_tilt e depth''
+    \item ``qual o custo commputacional deste pose\_webcam? [\ldots]''
+    \item ``identifica coisas inuteis neste código,e nos outros codigos desta pasta e
+          tira [\ldots]''
+    \item (resumo) Pedido de uma comparação entre Clássico + PnP e YOLO + PnP em seis
+          métricas (precisão da pose, distância máxima, robustez a oclusão e
+          \emph{blur}, FPS em CPU e GPU, RAM/VRAM/CPU, latência), com os dois
+          detetores chamados pela mesma função, as métricas 1--3 num split de teste
+          sintético e as 4--6 num vídeo; ``Lê primeiro os ficheiros relevantes do
+          repositório, avalia as opções de implementação e apresenta-me o plano para
+          eu confirmar antes de editares ou criares ficheiros.''
+    \item ``1. inclinação max 55; 2. 3 máscaras; 3 ok, mas tbm importa perceber quando
+          há posição correta mas orientação incorreta, pq isso n é tão mau assim;
+          4. noutro pc eu tenho tudo da gpu a funcionar, vou correr lá; 5 faço eu o
+          video, menos codigo é sempre bom; 6 resultados no git.''
+    \item ``o script do video dá para comparar correr com gpu vs cpu?''
+    \item ``ok, já corri na outra maquina e fiz pull para aqui. adicionei uma config de
+          veideo classico so com uma mascara para comparar. os resutados fazem
+          sentisdo?''
+    \item ``gera uma imagem sintetica para eu meter na capa: é como no gerador com os
+          pontos e o refrencial debug, fundo de relva, formato circular, alguma
+          inclinação para se ver bem o referencial .''
+    \item ``dado estes 5 ficheiros faz o relatório em latex como explicado no `regras
+          e estrutura.md'\,''
+\end{enumerate}
+}
+
+\textbf{Explicação do código.} As Secções 5 a 9 descrevem o que cada parte do código
+faz e porquê. A tabela seguinte liga cada ficheiro às funções principais.
+
+{\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+\textbf{Ficheiro} & \textbf{O que faz} \\
+\midrule
+\texttt{data/generate\_dataset\_v5/ gen\_synthetic\_v5.py} &
+  \texttt{sample\_pose}: amostra a pose e rejeita as que não cabem na imagem.
+  \texttt{render\_target}: desenha o pad e projeta-o com a homografia
+  $\mathbf{K}[\mathbf{r}_1\ \mathbf{r}_2\ \mathbf{t}]$.
+  \texttt{make\_label}: escreve a linha YOLO-Pose. \texttt{verify}: confirma
+  reprojeção, caixa e PnP de ida e volta. \\
+\texttt{src/classical/ classical\_analise.py} &
+  \texttt{threshold\_masks}: as três binarizações. \texttt{\_find\_rings},
+  \texttt{\_find\_h\_contour}: anel e H por hierarquia de contornos e testes de
+  forma. \texttt{\_fit\_homography}: \texttt{approxPolyDP}, 12 deslocamentos,
+  homografia, simetria e IoU. \\
+\texttt{src/yolo/train\_yolo.py}, \texttt{predict\_yolo.py} &
+  Treino e inferência com a API da Ultralytics (\texttt{YOLO(...).train},
+  \texttt{.predict}). \\
+\texttt{src/pnp/calibrar\_camara.py} &
+  \texttt{findChessboardCorners}, \texttt{cornerSubPix}, \texttt{calibrateCamera};
+  grava \texttt{K}, \texttt{dist} e a resolução num \texttt{.npz}. \\
+\texttt{src/pnp/pose\_h\_lib.py} &
+  \texttt{h\_model}: os 12 pontos 3D. \texttt{get\_candidates}: IPPE + LM e
+  filtro físico. \texttt{estimate\_pose}: melhor solução de uma imagem.
+  \texttt{attitude\_deg}, \texttt{position\_ned}: conversão para NED/FRD.
+  \texttt{track\_viterbi}: programação dinâmica sobre as soluções de cada frame. \\
+\texttt{src/pnp/pose\_webcam.py} &
+  Ciclo em tempo real: YOLO, janela de 10 frames, Viterbi e desenho. \\
+\texttt{src/compare/detectors.py} &
+  \texttt{make\_detector}: devolve \texttt{detect\_h(imagem)} com a mesma saída
+  para os dois métodos. \\
+\texttt{src/compare/eval\_dataset.py} &
+  Métricas 1--3: classes, erros, distância máxima e varrimentos de \emph{blur} e
+  oclusão. \\
+\texttt{src/compare/bench\_video.py} &
+  Métricas 4--6: um processo por configuração; tempos por frame, CPU, RAM e VRAM. \\
+\bottomrule
+\end{tabularx}
+}
+
+\end{document}
