@@ -149,7 +149,7 @@ indisponível (interiores, junto a edifícios, interferência), o UAV precisa de
 referência de posição. Uma câmara a apontar para baixo e um alvo conhecido no chão
 permitem estimar a pose relativa ao alvo apenas com geometria projetiva.
 
-Existem marcadores fiduciais prontos a usar, como o ArUco~\cite{aruco}, que trazem a
+Existem marcadores fiduciais prontos a usar, como o ArUco, que trazem a
 deteção e a pose resolvidas pela biblioteca. Escolhemos um heliponto ``H'' para
 construir o \emph{pipeline} completo de raiz: detetar os vértices, resolver a simetria
 do H, calcular a pose e avaliar o resultado. O H é também o símbolo usado em
@@ -183,13 +183,13 @@ H a distâncias médias e um anel interior na aterragem final. Os cantos do H s�
 obtidos por uma assinatura de distância ponto-a-reta ao longo do contorno. Em voo,
 com \emph{ground truth} Vicon, reportam RMSE de 1,4\,cm e 1,0° a 10--30\,FPS num
 Odroid XU4. Outros trabalhos usam momentos de Hu e classificadores sobre
-\emph{blobs}~\cite{saripalli2003, sanchezlopez2014} ou deteção de segmentos e
-\emph{clustering}~\cite{lin2017}. O nosso alvo segue a geometria
+\emph{blobs} ou deteção de segmentos e
+\emph{clustering}. O nosso alvo segue a geometria
 de~\cite{patruno2019} (H com $4x \times 5x$ e anel de raios $4x$ e $5x$), sem o anel
 interior.
 
 \textbf{Deteção de \emph{keypoints} com redes neuronais.} Redes como a
-HRNet~\cite{hrnet} preveem mapas de calor por \emph{keypoint}, com elevada precisão
+HRNet preveem mapas de calor por \emph{keypoint}, com elevada precisão
 mas custo alto. A família YOLO-Pose~\cite{yolopose} deteta o objeto e regride os
 \emph{keypoints} numa única passagem, o que a torna adequada para tempo real. Usámos o
 YOLO26n-Pose da Ultralytics~\cite{ultralytics}.
@@ -207,7 +207,7 @@ de~\cite{patruno2019} e caber numa folha A4.
 
 \subsection{Modelo de câmara}
 
-No modelo \emph{pinhole}~\cite{hartley}, um ponto $\mathbf{X}$ do alvo projeta-se no
+No modelo \emph{pinhole}, um ponto $\mathbf{X}$ do alvo projeta-se no
 píxel $(u, v)$ por
 \begin{equation}
 s \begin{bmatrix} u \\ v \\ 1 \end{bmatrix}
@@ -220,7 +220,7 @@ s \begin{bmatrix} u \\ v \\ 1 \end{bmatrix}
 onde $\mathbf{K}$ contém as distâncias focais e o ponto principal, em píxeis, e
 $(\mathbf{R}, \mathbf{t})$ levam o referencial do alvo ao da câmara. A lente
 acrescenta distorção radial ($k_1, k_2$) e tangencial ($p_1, p_2$), modelada pelo
-OpenCV~\cite{opencv_calib}. $\mathbf{K}$ e os coeficientes de distorção obtêm-se por
+OpenCV~\cite{opencv}. $\mathbf{K}$ e os coeficientes de distorção obtêm-se por
 calibração (Secção~\ref{sec:calib}).
 
 \subsection{O problema PnP e a ambiguidade do alvo plano}
@@ -233,14 +233,14 @@ de reprojeção
 \end{equation}
 Para um alvo plano, o IPPE~\cite{ippe} resolve o problema analiticamente a partir da
 homografia e devolve as \textbf{duas} soluções que um plano admite. Usamos
-\texttt{cv.solvePnPGeneric} com \texttt{SOLVEPNP\_IPPE}~\cite{opencv_pnp} e refinamos
+\texttt{cv.solvePnPGeneric} com \texttt{SOLVEPNP\_IPPE} e refinamos
 cada solução com Levenberg--Marquardt (\texttt{solvePnPRefineLM}). Não usamos RANSAC:
 os 12 pontos vêm de um único detetor e, no caso do clássico, de uma homografia já
 consistente, por isso não há \emph{outliers} isolados a rejeitar.
 
 As duas soluções têm a inclinação espelhada em relação à linha de vista. Com o alvo
 pequeno ou visto quase de frente, os erros de reprojeção das duas são quase
-iguais~\cite{schweighofer}, e escolher a de menor erro pode dar a orientação errada.
+iguais, e escolher a de menor erro pode dar a orientação errada.
 A posição quase não muda entre as duas, o que é importante para a interpretação dos
 resultados (Secção~\ref{sec:resultados}).
 
@@ -338,7 +338,7 @@ por:
 Cerca de 12\,\% das imagens não têm H (negativos). A câmara é \emph{pinhole} sem
 distorção, com 1280$\times$720 píxeis e 70° de campo horizontal
 ($f_x \approx 914$\,px). Esta aleatoriedade segue a ideia de \emph{domain
-randomization}~\cite{tobin}: variar tudo o que não importa para a rede aprender só o
+randomization}: variar tudo o que não importa para a rede aprender só o
 que importa.
 
 \subsection{Anotações e \emph{ground truth}}
@@ -439,12 +439,12 @@ O detetor clássico (\texttt{src/classical/classical\_analise.py}) segue estes p
     \item \textbf{Pré-processamento.} Conversão para cinzentos e filtro gaussiano
           com $\sigma = 1$\,px, para reduzir o ruído sem arredondar os cantos.
     \item \textbf{Binarização em três máscaras}, com a tinta escura a branco: Otsu
-          global~\cite{otsu}, limiar adaptativo pela média local com janela fina
+          global, limiar adaptativo pela média local com janela fina
           ($\approx$ 1/24 do lado menor da imagem) e com janela larga ($\approx$ 1/6).
           O Otsu funciona com luz uniforme; as adaptativas aguentam gradientes e
           sombras.
     \item \textbf{Procura do anel.} Os contornos são extraídos com hierarquia de dois
-          níveis~\cite{suzuki}. Um contorno exterior com um buraco é candidato a anel se
+          níveis. Um contorno exterior com um buraco é candidato a anel se
           as elipses ajustadas ao exterior e ao interior forem concêntricas, com
           resíduo de ajuste pequeno, achatamento menor que 4:1 e razão de áreas entre
           0,50 e 0,78 (o valor teórico é $(4/5)^2 = 0{,}64$).
@@ -453,7 +453,7 @@ O detetor clássico (\texttt{src/classical/classical\_analise.py}) segue estes p
           (área / área do invólucro convexo) entre 0,45 e 0,78 (teórica: 0,60). Se não
           houver anel, procura-se o H isolado com os mesmos critérios.
     \item \textbf{Extração dos 12 vértices.} O contorno do H é simplificado com
-          Douglas--Peucker~\cite{douglas} (\texttt{approxPolyDP}) para 12 tolerâncias
+          Douglas--Peucker (\texttt{approxPolyDP}) para 12 tolerâncias
           entre 0,8\,\% e 5\,\% do perímetro. Para cada polígono com exatamente 12
           vértices e cada um dos 12 deslocamentos cíclicos da numeração, ajusta-se a
           homografia modelo $\rightarrow$ imagem (\texttt{findHomography}) e guarda-se
@@ -562,7 +562,7 @@ com \texttt{pts} de dimensão $12 \times 2$ (NaN quando falta um ponto) e
     \item em vídeo, guarda as soluções dos últimos 10 frames e escolhe a sequência
           que minimiza
           $\sum_k e_{\text{reproj},k} + \lambda \sum_k \angle(\mathbf{R}_{k-1}, \mathbf{R}_k)$
-          com o algoritmo de Viterbi~\cite{viterbi} ($\lambda = 1$\,px/grau). Um salto
+          com o algoritmo de Viterbi ($\lambda = 1$\,px/grau). Um salto
           entre as duas soluções custa dezenas de graus, por isso o Viterbi segue a
           solução coerente no tempo;
     \item desenha os eixos N, E e D do heliponto na imagem (\texttt{draw\_ned\_axes}).
@@ -854,36 +854,10 @@ A vision-based approach for unmanned aerial vehicle landing.
 \textit{Journal of Intelligent \& Robotic Systems}, v. 95, p. 645--664, 2019.
 DOI: \url{https://doi.org/10.1007/s10846-018-0933-2}.
 
-\bibitem{saripalli2003}
-SARIPALLI, S.; MONTGOMERY, J. F.; SUKHATME, G. S.
-Visually guided landing of an unmanned aerial vehicle.
-\textit{IEEE Transactions on Robotics and Automation}, v. 19, n. 3, p. 371--380, 2003.
-
-\bibitem{sanchezlopez2014}
-SANCHEZ-LOPEZ, J. L.; PESTANA, J.; SARIPALLI, S.; CAMPOY, P.
-An approach toward visual autonomous ship board landing of a VTOL UAV.
-\textit{Journal of Intelligent \& Robotic Systems}, v. 74, n. 1--2, p. 113--127, 2014.
-
-\bibitem{lin2017}
-LIN, S.; GARRATT, M. A.; LAMBERT, A. J.
-Monocular vision-based real-time target recognition and tracking for autonomously
-landing an UAV in a cluttered shipboard environment.
-\textit{Autonomous Robots}, v. 41, n. 4, p. 881--901, 2017.
-
-\bibitem{aruco}
-GARRIDO-JURADO, S.; MUÑOZ-SALINAS, R.; MADRID-CUEVAS, F. J.; MARÍN-JIMÉNEZ, M. J.
-Automatic generation and detection of highly reliable fiducial markers under occlusion.
-\textit{Pattern Recognition}, v. 47, n. 6, p. 2280--2292, 2014.
-
 \bibitem{icao}
 INTERNATIONAL CIVIL AVIATION ORGANIZATION.
 \textit{Annex 14 to the Convention on International Civil Aviation -- Aerodromes,
 Volume II: Heliports}. Montreal: ICAO. % TODO: edição e ano
-
-\bibitem{hrnet}
-SUN, K.; XIAO, B.; LIU, D.; WANG, J.
-Deep high-resolution representation learning for human pose estimation.
-In: \textit{IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)}, 2019, p. 5693--5703.
 
 \bibitem{yolopose}
 MAJI, D.; NAGORI, S.; MATHEW, M.; PODDAR, D.
@@ -894,10 +868,6 @@ similarity loss. In: \textit{IEEE/CVF CVPR Workshops}, 2022, p. 2637--2646.
 JOCHER, G.; QIU, J. \textit{Ultralytics YOLO} (YOLO26). Software, 2026.
 Disponível em: \url{https://github.com/ultralytics/ultralytics}.
 Documentação: \url{https://docs.ultralytics.com}.
-
-\bibitem{hartley}
-HARTLEY, R.; ZISSERMAN, A.
-\textit{Multiple View Geometry in Computer Vision}. 2. ed. Cambridge University Press, 2003.
 
 \bibitem{zhang}
 ZHANG, Z.
@@ -910,44 +880,9 @@ COLLINS, T.; BARTOLI, A.
 Infinitesimal plane-based pose estimation.
 \textit{International Journal of Computer Vision}, v. 109, n. 3, p. 252--286, 2014.
 
-\bibitem{schweighofer}
-SCHWEIGHOFER, G.; PINZ, A.
-Robust pose estimation from a planar target.
-\textit{IEEE Transactions on Pattern Analysis and Machine Intelligence}, v. 28, n. 12,
-p. 2024--2030, 2006.
-
-\bibitem{otsu}
-OTSU, N.
-A threshold selection method from gray-level histograms.
-\textit{IEEE Transactions on Systems, Man, and Cybernetics}, v. 9, n. 1, p. 62--66, 1979.
-
-\bibitem{suzuki}
-SUZUKI, S.; ABE, K.
-Topological structural analysis of digitized binary images by border following.
-\textit{Computer Vision, Graphics, and Image Processing}, v. 30, n. 1, p. 32--46, 1985.
-
-\bibitem{douglas}
-DOUGLAS, D. H.; PEUCKER, T. K.
-Algorithms for the reduction of the number of points required to represent a digitized
-line or its caricature. \textit{Cartographica}, v. 10, n. 2, p. 112--122, 1973.
-
-\bibitem{viterbi}
-VITERBI, A. J.
-Error bounds for convolutional codes and an asymptotically optimum decoding algorithm.
-\textit{IEEE Transactions on Information Theory}, v. 13, n. 2, p. 260--269, 1967.
-
-\bibitem{tobin}
-TOBIN, J. et al.
-Domain randomization for transferring deep neural networks from simulation to the real
-world. In: \textit{IEEE/RSJ IROS}, 2017, p. 23--30.
-
-\bibitem{opencv_calib}
+\bibitem{opencv}
 OPENCV. \textit{Camera Calibration and 3D Reconstruction (calib3d)}.
 Disponível em: \url{https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html}.
-
-\bibitem{opencv_pnp}
-OPENCV. \textit{Perspective-n-Point (PnP) pose computation}.
-Disponível em: \url{https://docs.opencv.org/4.x/d5/d1f/calib3d_solvePnP.html}.
 
 \bibitem{tabuleiro}
 CHEN-ZHU. \textit{OpenCV\_Chessboard8x6.pdf}.
