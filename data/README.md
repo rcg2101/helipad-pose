@@ -12,3 +12,5 @@ pontos à esquerda e à direita. Como o treino aplica inversões horizontais
 trocar durante essa transformação: `0↔5`, `1↔4`, `2↔3`, `6↔11`, `7↔10` e
 `8↔9`. Assim, os índices continuam a representar os mesmos pontos após a
 inversão.
+
+O chessboard foi retirado de https://github.com/chen-zhu/Camera-Calibration-OpenCV/blob/master/OpenCV_Chessboard8x6.pdf 

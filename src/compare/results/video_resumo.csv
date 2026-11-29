@@ -1,5 +1,5 @@
 config,frames,fps,latencia_media_ms,latencia_p50_ms,latencia_p95_ms,latencia_p99_ms,det_media_ms,pnp_media_ms,cpu_nucleos,ram_mb,vram_mb,detetado_pct,pose_pct,video,so,processador,nucleos,gpu
-classico-cpu,1140,4.98,198.89,184.82,375.62,418.72,198.17,0.72,1.22,191.54,0.00,48.77,48.77,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,
-classico-1-mascara-larga,1140,13.22,73.66,75.69,128.95,155.27,73.14,0.52,1.45,179.92,0.00,36.84,36.84,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,
-yolo-cpu,1140,15.34,63.08,59.81,74.77,77.46,60.66,2.42,8.03,836.62,0.00,98.42,98.25,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,
-yolo-gpu,1140,19.91,47.15,45.41,59.41,68.95,44.86,2.29,1.18,1435.71,74.00,98.42,98.25,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,NVIDIA GeForce RTX 4060 Laptop GPU
+classico-cpu,1140,4.65,213.12,195.41,439.74,524.04,212.33,0.79,1.21,191.26,0.00,48.77,48.77,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,
+classico-1-mascara-larga,1140,10.58,92.12,91.17,174.10,213.33,91.47,0.65,1.37,179.71,0.00,36.84,36.84,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,
+yolo-cpu,1140,13.49,71.30,71.06,75.22,79.86,68.51,2.79,8.02,838.01,0.00,98.42,98.25,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,
+yolo-gpu,1140,20.32,46.95,45.15,60.37,68.86,44.63,2.33,1.18,1436.27,74.00,98.42,98.25,bench.mp4,Windows-10-10.0.26200-SP0,"AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",16,NVIDIA GeForce RTX 4060 Laptop GPU

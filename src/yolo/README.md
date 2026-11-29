@@ -22,7 +22,9 @@ calcular a pose.
 | `yolo11n-pose.pt` | YOLO11 nano, pose |
 | `yolo26n-pose.pt` | YOLO26 nano, pose (o base da maioria dos treinos) |
 | `yolo26s-pose.pt` | YOLO26 small, pose |
-| `yolo26n.pt` | YOLO26 nano, só deteção (a Ultralytics usa-o na verificação de AMP) |
+| `yolo26n.pt` | YOLO26 nano, só deteção (a Ultralytics usa-o para alguma coisa) |
+
+baixados de https://platform.ultralytics.com/ultralytics    
 
 ## Pesos treinados (`runs/train/`)
 

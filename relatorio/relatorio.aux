@@ -1,0 +1,110 @@
+\relax 
+\providecommand \babel@aux [2]{\global \let \babel@toc \@gobbletwo }
+\@nameuse{bbl@beforestart}
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\babel@aux{portuguese}{}
+\pgfsyspdfmark {pgfid1}{4661699}{49998395}
+\citation{aruco}
+\citation{icao}
+\citation{patruno2017}
+\citation{patruno2019}
+\citation{saripalli2003}
+\citation{sanchezlopez2014}
+\citation{lin2017}
+\citation{patruno2019}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introdução e motivação}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Trabalho relacionado}{1}{section.2}\protected@file@percent }
+\citation{hrnet}
+\citation{yolopose}
+\citation{ultralytics}
+\citation{icao}
+\citation{patruno2019}
+\citation{hartley}
+\citation{opencv_calib}
+\citation{ippe}
+\citation{opencv_pnp}
+\citation{schweighofer}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Fundamentos teóricos}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Modelo de câmara}{2}{subsection.3.1}\protected@file@percent }
+\newlabel{eq:pinhole}{{1}{2}{Modelo de câmara}{equation.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}O problema PnP e a ambiguidade do alvo plano}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Referenciais e ângulos de Euler}{3}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Simetria do H e ordenação dos pontos}{3}{subsection.3.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Enquadramento no processamento de imagem}{3}{subsection.3.5}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \emph  {Pipeline} do projeto. Os dois detetores têm a mesma interface e partilham o módulo de pose.}}{3}{figure.1}\protected@file@percent }
+\newlabel{fig:pipeline}{{1}{3}{\emph {Pipeline} do projeto. Os dois detetores têm a mesma interface e partilham o módulo de pose}{figure.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Dataset}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Gerador sintético}{3}{subsection.4.1}\protected@file@percent }
+\citation{tobin}
+\citation{zhang}
+\citation{tabuleiro}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Anotações e \emph  {ground truth}}{4}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Divisão e aumento de dados}{4}{subsection.4.3}\protected@file@percent }
+\citation{otsu}
+\citation{suzuki}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Calibração da câmara e modelo 3D}{5}{section.5}\protected@file@percent }
+\newlabel{sec:calib}{{5}{5}{Calibração da câmara e modelo 3D}{section.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$ ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para dentro do papel).}}{5}{figure.2}\protected@file@percent }
+\newlabel{fig:modelo}{{2}{5}{Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$ ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para dentro do papel)}{figure.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Método 1: visão clássica + PnP}{5}{section.6}\protected@file@percent }
+\citation{douglas}
+\citation{ultralytics}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Fases do detetor clássico numa imagem sintética: original, cinzentos com filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara), contornos (anel a verde, H a vermelho), máscara do H e vértices finais.}}{6}{figure.3}\protected@file@percent }
+\newlabel{fig:classico}{{3}{6}{Fases do detetor clássico numa imagem sintética: original, cinzentos com filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara), contornos (anel a verde, H a vermelho), máscara do H e vértices finais}{figure.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Método 2: YOLO-Pose + PnP}{7}{section.7}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Treino do modelo escolhido (\texttt  {y26n-2-db-3}).}}{7}{table.1}\protected@file@percent }
+\newlabel{tab:treino}{{1}{7}{Treino do modelo escolhido (\texttt {y26n-2-db-3})}{table.1}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Curvas de treino do \texttt  {y26n-2-db-3}: perdas de treino e de validação (caixa, pose, objetividade dos \emph  {keypoints}, classe) e métricas de validação (precisão, \emph  {recall} e mAP da caixa B e dos \emph  {keypoints} P).}}{7}{figure.4}\protected@file@percent }
+\newlabel{fig:treino}{{4}{7}{Curvas de treino do \texttt {y26n-2-db-3}: perdas de treino e de validação (caixa, pose, objetividade dos \emph {keypoints}, classe) e métricas de validação (precisão, \emph {recall} e mAP da caixa B e dos \emph {keypoints} P)}{figure.4}{}}
+\citation{viterbi}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Módulo de estimação de pose}{8}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {9}Resultados e avaliação}{8}{section.9}\protected@file@percent }
+\newlabel{sec:resultados}{{9}{8}{Resultados e avaliação}{section.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Métricas}{8}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Precisão da pose (métrica 1)}{9}{subsection.9.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose.}}{9}{table.2}\protected@file@percent }
+\newlabel{tab:dataset}{{2}{9}{Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose}{table.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Distância máxima (métrica 2)}{9}{subsection.9.3}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Percentagem de imagens detetadas, com posição certa e com pose correta, em função da distância (imagens limpas), do comprimento do \emph  {motion blur} e do número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma controlada).}}{10}{figure.5}\protected@file@percent }
+\newlabel{fig:comparacao}{{5}{10}{Percentagem de imagens detetadas, com posição certa e com pose correta, em função da distância (imagens limpas), do comprimento do \emph {motion blur} e do número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma controlada)}{figure.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Robustez a oclusão e \emph  {blur} (métrica 3)}{10}{subsection.9.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.5}FPS, recursos e latência (métricas 4 a 6)}{10}{subsection.9.5}\protected@file@percent }
+\citation{patruno2017}
+\citation{patruno2019}
+\citation{patruno2019}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Desempenho em vídeo (1140 frames, 1280$\times $720). A latência é deteção + PnP + Viterbi por frame; o FPS inclui a leitura do vídeo.}}{11}{table.3}\protected@file@percent }
+\newlabel{tab:video}{{3}{11}{Desempenho em vídeo (1140 frames, 1280$\times $720). A latência é deteção + PnP + Viterbi por frame; o FPS inclui a leitura do vídeo}{table.3}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.6}Exemplos qualitativos}{11}{subsection.9.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Discussão}{11}{section.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}Limitações}{12}{subsection.10.1}\protected@file@percent }
+\newlabel{sec:limitacoes}{{10.1}{12}{Limitações}{subsection.10.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusões e trabalho futuro}{12}{section.11}\protected@file@percent }
+\bibcite{patruno2017}{1}
+\bibcite{patruno2019}{2}
+\bibcite{saripalli2003}{3}
+\bibcite{sanchezlopez2014}{4}
+\bibcite{lin2017}{5}
+\bibcite{aruco}{6}
+\bibcite{icao}{7}
+\bibcite{hrnet}{8}
+\@writefile{toc}{\contentsline {section}{\numberline {12}Recursos do projeto}{13}{section.12}\protected@file@percent }
+\newlabel{sec:recursos}{{12}{13}{Recursos do projeto}{section.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {13}Divisão de trabalho}{13}{section.13}\protected@file@percent }
+\bibcite{yolopose}{9}
+\bibcite{ultralytics}{10}
+\bibcite{hartley}{11}
+\bibcite{zhang}{12}
+\bibcite{ippe}{13}
+\bibcite{schweighofer}{14}
+\bibcite{otsu}{15}
+\bibcite{suzuki}{16}
+\bibcite{douglas}{17}
+\bibcite{viterbi}{18}
+\bibcite{tobin}{19}
+\bibcite{opencv_calib}{20}
+\bibcite{opencv_pnp}{21}
+\bibcite{tabuleiro}{22}
+\@writefile{toc}{\contentsline {section}{\numberline {A}Uso de IA generativa}{15}{appendix.A}\protected@file@percent }
+\gdef \@abspage@last{17}

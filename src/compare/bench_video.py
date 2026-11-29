@@ -13,7 +13,7 @@ ram      = pico do processo registado pelo sistema (inclui carregar o modelo); v
 Saídas em src/compare/results/: video_resumo.csv e video_<configuração>.csv (um frame por linha).
 """
 
-# python -c "from ultralytics import YOLO; import cv2; m=YOLO('src/yolo/runs/train/y26n-2-db-3/weights/best.pt'); f=cv2.VideoCapture('data/videos/bench.mp4').read()[1]; [m.predict(f,device=0,verbose=False) for _ in range(50)]; print(m.predict(f,device=0,verbose=False)[0].speed)"
+
 
 import json
 import platform

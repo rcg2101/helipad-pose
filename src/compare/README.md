@@ -42,7 +42,7 @@ depende da orientação estimada, por isso uma orientação errada também a est
 
 ## 2. Vídeo (métricas 4-6)
 
-Gravar um vídeo à resolução do `src/pnp/pc_bea.npz` (1280x720) com a mesma
+Gravar um vídeo à resolução do `src/pnp/pc_escolhido.npz` (1280x720) com a mesma
 câmara, para `data/videos/bench.mp4`. Incluir o H perto e longe, inclinado, em
 movimento, parcialmente tapado e alguns segundos sem H.
 
@@ -72,3 +72,14 @@ Correr com o portátil ligado à corrente e sem outros programas pesados.
   `approxPolyDP` coloca os vértices ligeiramente para dentro do H.
 - A VRAM é a reservada pelo torch, sem o contexto CUDA (ver `nvidia-smi` para o
   total). O uso de CPU inclui a leitura do vídeo, igual em todas as configurações.
+
+
+
+
+ python -c "from ultralytics import YOLO; import cv2; m=YOLO('src/yolo/runs/train/y26n-2-db-3/weights/best.pt'); f=cv2.VideoCapture('data/videos/bench.mp4').read()[1]; [m.predict(f,device=0,verbose=False) for _ in range(50)]; print(m.predict(f,device=0,verbose=False)[0].speed)"
+
+(helipad) PS C:\Users\rodri\dev\helipad-pose> & 'C:\Users\rodri\anaconda3\envs\helipad\python.exe' 'c:/Users/rodri/dev/helipad-pose/apagar.py'
+{'preprocess': 1.0439000325277448, 'inference': 25.13670001644641, 'postprocess': 0.8972000796347857}
+(helipad) PS C:\Users\rodri\dev\helipad-pose> & 'C:\Users\rodri\anaconda3\envs\helipad\python.exe' 'c:/Users/rodri/dev/helipad-pose/apagar.py'
+{'preprocess': 1.0828000959008932, 'inference': 28.76400004606694, 'postprocess': 0.9241999359801412}
+(helipad) PS C:\Users\rodri\dev\helipad-pose> 
