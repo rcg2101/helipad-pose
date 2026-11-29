@@ -10,7 +10,7 @@ Depois, os vértices passam por **PnP** (com a câmara calibrada) para obter a
 posição e a orientação do alvo.
 
 ```
-câmara ──► YOLO Pose (src/yolo)      ──┐
+câmara ──► YOLO Pose (src/yolo)             ──┐
        └─► deteção clássica (src/classical) ──┴─► 12 vértices ──► PnP (src/pnp) ──► pose 3D
 ```
 
