@@ -13,4 +13,5 @@ dependencies:
       - opencv-python
       - matplotlib
       - pandas
+      - psutil
       - ultralytics

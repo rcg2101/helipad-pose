@@ -36,12 +36,13 @@ helipad-pose/
     │   ├── pretrained/  pesos base da Ultralytics
     │   └── runs/        resultados dos treinos (train) e das inferências (predict)
     ├── classical/       deteção clássica do H com OpenCV      → src/classical/README.md
-    └── pnp/             calibração da câmara e pose 3D (PnP + Viterbi) → src/pnp/README.md
+    ├── pnp/             calibração da câmara e pose 3D (PnP + Viterbi) → src/pnp/README.md
+    └── compare/         comparação clássico vs YOLO (métricas)  → src/compare/README.md
 ```
 
 Cada pasta de `src/` tem o seu README, com os ficheiros, os comandos e as
-opções. Todas têm também uma subpasta `arquivo/` com versões antigas, que não
-fazem parte do fluxo e podem já não funcionar.
+opções. As subpastas `arquivo/` têm versões antigas, que não fazem parte do
+fluxo e podem já não funcionar.
 
 ## Ficheiros na raiz
 

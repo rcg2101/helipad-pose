@@ -1,0 +1,221 @@
+
+=== 1. Classes (% das imagens com H) ===
+classe    detetado  correta  so_posicao  posicao_errada  sem_pose     n
+detetor                                                                
+anotado      100.0    100.0         0.0             0.0       0.0  1002
+classico      53.1     41.5         4.9             6.7      46.9  1002
+yolo          96.5     59.2        30.0             7.2       3.6  1002
+
+=== 'Posição certa, orientação errada': nº de imagens (as colunas não se excluem) ===
+          so_posicao  yaw_certo  rodado_180  outra_ippe_certa
+detetor                                                      
+classico          49         40           1                 8
+yolo             301        160           0               140
+
+=== Erros, mediana (todas as imagens com pose) ===
+detetor    anotado  classico  yolo
+e_pos_cm       0.0      0.97  0.85
+e_pos_pct      0.0      1.40  0.91
+e_ned_cm       0.0      2.28  4.56
+e_alt_cm       0.0      0.75  1.35
+e_rot          0.0      1.49  3.06
+e_roll         0.0      0.72  1.67
+e_pitch        0.0      0.72  1.30
+e_yaw          0.0      0.40  1.17
+
+=== Erros, percentil 95 (todas as imagens com pose) ===
+detetor    anotado  classico    yolo
+e_pos_cm      0.01     15.54   24.35
+e_pos_pct     0.00      6.56    6.75
+e_ned_cm      0.04    152.10  595.54
+e_alt_cm      0.02     16.85   28.58
+e_rot         0.00     45.99  118.30
+e_roll        0.00     18.46   91.38
+e_pitch       0.00     25.61   81.10
+e_yaw         0.00      4.47   20.91
+
+=== Erros, mediana (523 imagens com pose nos três) ===
+detetor    anotado  classico  yolo
+e_pos_cm       0.0      0.97  0.41
+e_pos_pct      0.0      1.37  0.66
+e_ned_cm       0.0      2.28  1.86
+e_alt_cm       0.0      0.77  0.69
+e_rot          0.0      1.53  1.88
+e_roll         0.0      0.73  1.14
+e_pitch        0.0      0.72  0.90
+e_yaw          0.0      0.40  0.75
+
+=== Erros, percentil 95 (523 imagens com pose nos três) ===
+detetor    anotado  classico    yolo
+e_pos_cm      0.00     15.48    4.52
+e_pos_pct     0.00      6.51    2.72
+e_ned_cm      0.01    144.47  269.23
+e_alt_cm      0.01     16.26    8.63
+e_rot         0.00     43.94   82.49
+e_roll        0.00     18.35   53.96
+e_pitch       0.00     24.76   64.09
+e_yaw         0.00      4.23    8.31
+
+=== Dentro e fora da inclinação de treino do YOLO ===
+                       detetado  pos_ok  correta    n
+detetor  inclinacao                                  
+anotado  até 35°          100.0   100.0    100.0  430
+         acima de 35°     100.0   100.0    100.0  572
+classico até 35°           60.0    51.9     42.8  430
+         acima de 35°      47.9    42.3     40.6  572
+yolo     até 35°          100.0    98.1     70.5  430
+         acima de 35°      93.9    82.5     50.7  572
+
+=== Imagens sem H: % de falsos positivos ===
+          detetado  pose    n
+detetor                      
+classico       5.1   5.1  137
+yolo           0.0   0.0  137
+
+=== 2. Por distância (m), todas as imagens: % por intervalo ===
+                         detetado  pos_ok  correta    n
+detetor  bin                                           
+anotado  (0.151, 0.249]     100.0   100.0    100.0  119
+         (0.249, 0.409]     100.0   100.0    100.0  125
+         (0.409, 0.671]     100.0   100.0    100.0  131
+         (0.671, 1.1]       100.0   100.0    100.0  133
+         (1.1, 1.805]       100.0   100.0    100.0  136
+         (1.805, 2.961]     100.0   100.0    100.0  130
+         (2.961, 4.858]     100.0   100.0    100.0  135
+         (4.858, 7.97]      100.0   100.0    100.0   93
+classico (0.151, 0.249]      68.9    67.2     63.9  119
+         (0.249, 0.409]      64.8    63.2     60.0  125
+         (0.409, 0.671]      76.3    73.3     71.0  131
+         (0.671, 1.1]        70.7    68.4     60.2  133
+         (1.1, 1.805]        58.8    49.3     43.4  136
+         (1.805, 2.961]      47.7    26.9     19.2  130
+         (2.961, 4.858]      21.5    11.1      5.9  135
+         (4.858, 7.97]        4.3     2.2      0.0   93
+yolo     (0.151, 0.249]     100.0    95.0     87.4  119
+         (0.249, 0.409]      95.2    92.8     85.6  125
+         (0.409, 0.671]      96.2    93.1     84.7  131
+         (0.671, 1.1]        94.7    91.0     69.2  133
+         (1.1, 1.805]        95.6    91.9     55.1  136
+         (1.805, 2.961]      98.5    88.5     35.4  130
+         (2.961, 4.858]      96.3    81.5     30.4  135
+         (4.858, 7.97]       95.7    77.4     18.3   93
+
+=== 2. Distância máxima, todas as imagens: até onde a taxa se mantém acima do mínimo ===
+                                         ate_m largura_H_px
+medida   minimo_% detetor                                  
+detetado 90       classico                   -            -
+         50       classico                1.80           33
+         90       yolo      7.97 (fim da gama)            8
+         50       yolo      7.97 (fim da gama)            8
+pos_ok   90       classico                   -            -
+         50       classico                1.10           55
+         90       yolo                    1.80           33
+         50       yolo      7.97 (fim da gama)            8
+correta  90       classico                   -            -
+         50       classico                1.10           55
+         90       yolo                       -            -
+         50       yolo                    1.80           33
+
+=== 2. Por distância (m), imagens limpas: % por intervalo ===
+                         detetado  pos_ok  correta   n
+detetor  bin                                          
+anotado  (0.151, 0.249]     100.0   100.0    100.0  40
+         (0.249, 0.409]     100.0   100.0    100.0  33
+         (0.409, 0.671]     100.0   100.0    100.0  52
+         (0.671, 1.1]       100.0   100.0    100.0  53
+         (1.1, 1.805]       100.0   100.0    100.0  57
+         (1.805, 2.961]     100.0   100.0    100.0  60
+         (2.961, 4.858]     100.0   100.0    100.0  61
+         (4.858, 7.97]      100.0   100.0    100.0  51
+classico (0.151, 0.249]      97.5    97.5     97.5  40
+         (0.249, 0.409]     100.0   100.0    100.0  33
+         (0.409, 0.671]      98.1    98.1     98.1  52
+         (0.671, 1.1]        98.1    98.1     96.2  53
+         (1.1, 1.805]        93.0    80.7     75.4  57
+         (1.805, 2.961]      75.0    45.0     31.7  60
+         (2.961, 4.858]      31.1    16.4      6.6  61
+         (4.858, 7.97]        5.9     2.0      0.0  51
+yolo     (0.151, 0.249]     100.0    95.0     90.0  40
+         (0.249, 0.409]      93.9    93.9     90.9  33
+         (0.409, 0.671]      94.2    92.3     88.5  52
+         (0.671, 1.1]        98.1    96.2     77.4  53
+         (1.1, 1.805]       100.0    96.5     63.2  57
+         (1.805, 2.961]     100.0    95.0     45.0  60
+         (2.961, 4.858]      96.7    85.2     31.1  61
+         (4.858, 7.97]      100.0    78.4     23.5  51
+
+=== 2. Distância máxima, imagens limpas: até onde a taxa se mantém acima do mínimo ===
+                                         ate_m  largura_H_px
+medida   minimo_% detetor                                   
+detetado 90       classico                1.80            33
+         50       classico                2.96            20
+         90       yolo      7.51 (fim da gama)             8
+         50       yolo      7.51 (fim da gama)             8
+pos_ok   90       classico                1.10            55
+         50       classico                1.80            33
+         90       yolo                    2.96            20
+         50       yolo      7.51 (fim da gama)             8
+correta  90       classico                1.10            55
+         50       classico                1.80            33
+         90       yolo                    0.41           147
+         50       yolo                    1.80            33
+
+=== 3a. Split natural, por motion blur (larguras de traço) ===
+                detetado  pos_ok  correta    n
+detetor  blur                                 
+anotado  0         100.0   100.0    100.0  476
+         0-0.5     100.0   100.0    100.0  163
+         0.5-1     100.0   100.0    100.0  122
+         1-2.5     100.0   100.0    100.0  241
+classico 0          66.2    57.8     53.2  476
+         0-0.5      74.8    69.3     65.6  163
+         0.5-1      57.4    49.2     37.7  122
+         1-2.5      10.4     7.1      4.1  241
+yolo     0          97.9    90.1     58.8  476
+         0-0.5      95.1    92.6     66.3  163
+         0.5-1      98.4    91.8     67.2  122
+         1-2.5      93.8    83.8     51.0  241
+
+=== 3a. Split natural, por nº de vértices tapados (3 = 3 ou mais) ===
+                    detetado  pos_ok  correta    n
+detetor  n_tapados                                
+anotado  0             100.0   100.0    100.0  871
+         1             100.0   100.0    100.0   56
+         2             100.0   100.0    100.0   54
+         3             100.0   100.0    100.0   21
+classico 0              58.1    51.2     46.0  871
+         1              28.6    19.6     14.3   56
+         2              16.7    13.0     11.1   54
+         3               4.8     4.8      4.8   21
+yolo     0              96.8    90.0     60.7  871
+         1              96.4    89.3     51.8   56
+         2              94.4    83.3     44.4   54
+         3              90.5    71.4     52.4   21
+
+=== 3b. Varrimento controlado: blur ===
+                detetado  pos_ok  correta    n
+detetor  nivel                                
+classico 0.0        95.2    88.6     85.3  272
+         0.5        84.6    77.6     69.9  272
+         1.0        51.5    40.1     22.4  272
+         2.0         0.7     0.4      0.4  272
+         3.0         0.4     0.0      0.0  272
+yolo     0.0        97.8    94.9     75.4  272
+         0.5        96.7    94.9     77.6  272
+         1.0        96.0    93.0     75.0  272
+         2.0        93.0    84.9     51.1  272
+         3.0        86.8    30.5      3.3  272
+
+=== 3b. Varrimento controlado: oclusao ===
+                detetado  pos_ok  correta    n
+detetor  nivel                                
+classico 0.0        95.2    88.6     85.3  272
+         1.0        88.6    82.7     68.8  272
+         2.0        82.4    76.1     53.7  272
+         3.0        75.4    68.4     43.8  272
+         4.0        62.5    55.5     30.1  272
+yolo     0.0        97.8    94.9     75.4  272
+         1.0        97.1    94.9     75.7  272
+         2.0        97.4    94.9     75.4  272
+         3.0        97.4    95.2     73.5  272
+         4.0        97.1    94.5     73.5  272
