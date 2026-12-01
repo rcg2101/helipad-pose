@@ -27,8 +27,8 @@ import numpy as np
 
 # =============================== SETTINGS ====================================
 MODE = "generate"                 # "generate" = gera + verifica | "verify" = só verifica OUT_DIR
-OUT_DIR, SPLIT = Path(__file__).resolve().parent.parent / "dataset_v6", "train" # guardar no diretório anterior ao script
-N_IMAGES, SESSIONS, SEED = 7000, 35, 1
+OUT_DIR, SPLIT = Path(__file__).resolve().parent.parent / "dataset_v6", "val" # guardar no diretório anterior ao script
+N_IMAGES, SESSIONS, SEED = 2000, 35, 2
 BACKGROUNDS = Path(__file__).resolve().parent / "backgrounds"    # pasta com fotos (subpastas ok: relva/, asfalto/, interior/...), SEM helipad nem H
 BG_PHOTO_PROB = 0.8               # com fotos, fração de imagens que as usa
 BG_KINDS = dict(noise=0.35, grass=0.25, asphalt=0.25, text=0.15)   # fundos procedurais (pesos)

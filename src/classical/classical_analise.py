@@ -576,6 +576,16 @@ def _image_files(paths):
     return files
 
 
+def _read_image(path):
+    try:
+        image_data = np.fromfile(path, dtype=np.uint8)
+    except OSError:
+        return None
+    if not image_data.size:
+        return None
+    return cv2.imdecode(image_data, cv2.IMREAD_COLOR)
+
+
 def _process_options(args):
     return {
         "blur": args.blur,
@@ -598,7 +608,7 @@ def show_images(args):
         save_dir.mkdir(parents=True, exist_ok=True)
 
     for path in files:
-        frame = cv2.imread(str(path))
+        frame = _read_image(path)
         if frame is None:
             print(f"Não foi possível ler: {path}")
             continue

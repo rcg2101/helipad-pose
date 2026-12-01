@@ -17,9 +17,15 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-IMAGE_PATH = ROOT / "data" / "dataset" / "images" / "val" / "synth00__00001.jpg"
+IMAGE_PATH = (
+    ROOT
+    / "data"
+    / "teste_beta"
+    / "falhas_frames_vídeo_y21-1-1_1024_025_1"
+    / "4.png"
+)
 OUTPUT_DIR = Path(__file__).resolve().parent / "classical_out" / "experimento"
-guardar_imagens = False
+guardar_imagens = True
 window_name = "Exploracao manual da pipeline classica"
 
 if guardar_imagens:
@@ -150,7 +156,11 @@ def _detect_h(contours, hierarchy, mask):
 
 
 # Passo 1: carregar e visualizar a fotografia original.
-image = cv2.imread(str(IMAGE_PATH))
+try:
+    image_data = np.fromfile(IMAGE_PATH, dtype=np.uint8)
+except OSError as exc:
+    raise FileNotFoundError(f"Nao foi possivel abrir a imagem: {IMAGE_PATH}") from exc
+image = cv2.imdecode(image_data, cv2.IMREAD_COLOR) if image_data.size else None
 if image is None:
     raise FileNotFoundError(f"Nao foi possivel abrir a imagem: {IMAGE_PATH}")
 cv2.imshow(window_name, image)

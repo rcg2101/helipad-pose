@@ -1,0 +1,31 @@
+\babel@toc {portuguese}{}\relax 
+\contentsline {section}{Nomenclatura}{2}{Doc-Start}%
+\contentsline {section}{\numberline {1}Introdução e motivação}{4}{section.1}%
+\contentsline {section}{\numberline {2}Trabalho relacionado}{5}{section.2}%
+\contentsline {section}{\numberline {3}Fundamentos teóricos}{5}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Modelo de câmara}{5}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}O problema PnP e a ambiguidade do alvo plano}{6}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Referenciais e ângulos de Euler}{6}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Simetria do H e ordenação dos pontos}{6}{subsection.3.4}%
+\contentsline {section}{\numberline {4}Dataset}{7}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Gerador sintético}{7}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Anotações e \emph {ground truth}}{7}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Divisão e aumento de dados}{7}{subsection.4.3}%
+\contentsline {section}{\numberline {5}Calibração da câmara e modelo 3D}{8}{section.5}%
+\contentsline {section}{\numberline {6}Método 1: visão clássica + PnP}{9}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Seleção automática da máscara}{11}{subsection.6.1}%
+\contentsline {section}{\numberline {7}Método 2: YOLO-Pose + PnP}{11}{section.7}%
+\contentsline {section}{\numberline {8}Módulo de estimação de pose}{13}{section.8}%
+\contentsline {section}{\numberline {9}Resultados e avaliação}{14}{section.9}%
+\contentsline {subsection}{\numberline {9.1}Métricas}{14}{subsection.9.1}%
+\contentsline {subsection}{\numberline {9.2}Precisão da pose (métrica 1)}{15}{subsection.9.2}%
+\contentsline {subsection}{\numberline {9.3}Alcance de deteção (métrica 2)}{15}{subsection.9.3}%
+\contentsline {subsection}{\numberline {9.4}Robustez a oclusão e \emph {blur} (métrica 3)}{16}{subsection.9.4}%
+\contentsline {subsection}{\numberline {9.5}FPS, recursos e latência (métricas 4 a 6)}{16}{subsection.9.5}%
+\contentsline {subsection}{\numberline {9.6}Exemplos qualitativos}{17}{subsection.9.6}%
+\contentsline {section}{\numberline {10}Discussão}{20}{section.10}%
+\contentsline {subsection}{\numberline {10.1}Limitações}{21}{subsection.10.1}%
+\contentsline {section}{\numberline {11}Conclusões e trabalho futuro}{21}{section.11}%
+\contentsline {section}{\numberline {12}Recursos do projeto}{22}{section.12}%
+\contentsline {section}{\numberline {13}Divisão de trabalho}{22}{section.13}%
+\contentsline {section}{\numberline {A}Uso de IA generativa}{24}{appendix.A}%

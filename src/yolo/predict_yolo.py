@@ -12,7 +12,7 @@ MODEL_PATH = ROOT / "src" / "yolo" / "runs" / "train" / modelo / "weights" / "be
 
 #SOURCE = 0 # para usar webcam
 # SOURCE = ROOT / "data" / "dataset" / "videos" / "video.mp4" # para usar um vídeo
-SOURCE = ROOT / "data" / "teste_beta" / "falhas_frames_vídeo_y21-1-1_1024_025_1" /"4.png" # para usar uma imagem
+SOURCE = ROOT / "data" / "teste_beta" / "falhas_frames_vídeo_y21-1-1_1024_025_1" /"7.png" # para usar uma imagem
 
 
 
@@ -29,7 +29,7 @@ PROJECT = ROOT / "src" / "yolo" / "runs" / "predict"
 # RUN_NAME fica automaticamente, por exemplo, y26-1-db-1_1024_025_1_v1 
 # ou seja, nome do modelo + tamanho da imagem + confiança + max detecções + indice para n haver overwrite. 
 # index atualizo manualmente
-index = 5
+index = 6
 RUN_NAME = f"{modelo}_{IMAGE_SIZE}_{str(CONFIDENCE).replace('.', '')}_{MAX_DETECTIONS}_{index}"
 #------------------------------------------------------------------------------------------------------------
 

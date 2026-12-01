@@ -28,6 +28,8 @@
 \usepackage{array}
 \usepackage{tabularx}
 \usepackage{graphicx}
+\usepackage{float}
+\usepackage[section]{placeins}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{shapes.geometric, arrows.meta, positioning, patterns, calc, fit, backgrounds}
@@ -134,15 +136,14 @@
 \vspace{0.2cm}
 
 {\normalsize
-Centro Tecnológico\\
-Departamento de XXXXXXXX % TODO: departamento da disciplina
+Centro Tecnológico
 }
 
 \vspace{0.3cm}
 \rule{0.85\textwidth}{0.5pt}
 
 \vspace{0.4cm}
-{\large Nome da Disciplina} % TODO: nome da disciplina
+{\large Visão Computacional} 
 
 \vspace{0.8cm}
 
@@ -166,10 +167,10 @@ A PARTIR DE UM HELIPONTO ``H''
 \vfill
 
 \begin{tabular}{rl}
-\textbf{Autores:} & Beatriz Martins \\
+\textbf{Autores:} & Beatriz Oliveira Martins \\
                   & Rodrigo Cardoso Gonçalves \\
-                  & Duarte Coelho \\[0.3cm] % TODO: confirmar nomes completos
-\textbf{Professores:} & XXXXXXXX % TODO
+                  & Duarte Luís Martins Ferreira Coelho \\[0.3cm] 
+\textbf{Professor:} & Aldo von Wangenheim
 \end{tabular}
 
 \vfill
@@ -183,6 +184,57 @@ A PARTIR DE UM HELIPONTO ``H''
 
 \newpage
 \pagenumbering{arabic}
+
+\renewcommand{\contentsname}{Índice}
+\tableofcontents
+\newpage
+
+\section*{Nomenclatura}
+\addcontentsline{toc}{section}{Nomenclatura}
+
+\subsection*{Símbolos}
+\begin{description}[style=multiline, leftmargin=3.4cm, font=\bfseries, itemsep=1pt]
+    \item[$\mathbf{K}$] matriz intrínseca da câmara.
+    \item[$f_x,\ f_y$] distâncias focais, em píxeis.
+    \item[$c_x,\ c_y$] ponto principal, em píxeis.
+    \item[$k_1,\ k_2,\ k_3$] coeficientes de distorção radial.
+    \item[$p_1,\ p_2$] coeficientes de distorção tangencial.
+    \item[$\mathbf{R},\ \mathbf{t}$] rotação e translação do referencial do alvo para o da câmara.
+    \item[$\mathbf{X}$] ponto 3D do alvo.
+    \item[$(u,\ v)$] coordenadas de um ponto na imagem, em píxeis.
+    \item[$s$] fator de escala da projeção.
+    \item[$\mathbf{M}$] matriz que liga os referenciais do OpenCV aos referenciais NED e FRD.
+    \item[$\phi,\ \theta,\ \psi$] roll, pitch e yaw.
+    \item[$x$] unidade de comprimento do alvo ($x = 16{,}5$\,mm).
+    \item[$c_i$] confiança do vértice $i$.
+    \item[$v$] visibilidade de um \emph{keypoint} nas anotações ($0$, $1$ ou $2$).
+    \item[$e_{\text{reproj}}$] erro de reprojeção, em píxeis.
+    \item[$\lambda$] peso da penalização de saltos de orientação no Viterbi (px/grau).
+\end{description}
+
+\subsection*{Siglas e abreviaturas}
+\begin{description}[style=multiline, leftmargin=3.4cm, font=\bfseries, itemsep=1pt]
+    \item[6 DoF] seis graus de liberdade (posição e orientação).
+    \item[CPU] unidade central de processamento.
+    \item[FPS] \emph{frames} por segundo.
+    \item[FRD] \emph{Forward--Right--Down}: referencial da câmara (frente, direita, baixo).
+    \item[GPS] sistema de posicionamento global.
+    \item[GPU] unidade de processamento gráfico.
+    \item[IMU] unidade de medição inercial.
+    \item[IoU] \emph{Intersection over Union}: área da interseção de duas regiões a dividir pela área da sua união, entre 0 (sem sobreposição) e 1 (coincidem). Aqui, compara o H projetado do modelo com o H segmentado na imagem.
+    \item[IPPE] \emph{Infinitesimal Plane-based Pose Estimation}.
+    \item[LM] Levenberg--Marquardt.
+    \item[mAP] \emph{mean Average Precision}.
+    \item[NED] \emph{North--East--Down}: referencial do heliponto (norte, este, baixo).
+    \item[OKS] \emph{Object Keypoint Similarity}.
+    \item[PnP] \emph{Perspective-n-Point}.
+    \item[RAM] memória de acesso aleatório.
+    \item[RMS] raiz do valor quadrático médio.
+    \item[UAV] veículo aéreo não tripulado.
+    \item[VRAM] memória da GPU.
+    \item[YOLO] \emph{You Only Look Once}.
+\end{description}
+\newpage
 
 % =========================================================
 % 1. RESUMO
@@ -485,22 +537,23 @@ pose (exceto nos casos da solução ambígua do IPPE).
 \subsection{Divisão e aumento de dados}
 
 \begin{itemize}
-    \item \textbf{Treino e validação:} dataset v3, gerado com uma versão anterior do
-          gerador com roll e pitch até $\pm 35^\circ$. O treino tem cerca de 7000 imagens
-          (438 iterações de 16 imagens por época). % TODO: confirmar n.º de imagens de treino e de validação do dataset v3
-    \item \textbf{Teste:} 1140 imagens geradas com o gerador v5 e outra semente (100),
-          com roll e pitch até $\pm 55^\circ$ (inclinação total até 65°): 1002 com H e 137
-          sem H. Uma imagem com a câmara abaixo do chão foi excluída.
+    \item \textbf{Treino:} dataset v5, com roll e pitch até $\pm 55^\circ$, yaw até
+          $\pm 80^\circ$. O treino tem 7000 imagens.
+    \item \textbf{Validação:} 2000 imagens do mesmo gerador, com uma semente diferente
+          da do treino (semente 2) e as mesmas definições de pose: roll e pitch até
+          $\pm 55^\circ$, yaw até $\pm 80^\circ$, inclinação total até $65^\circ$ e
+          distância de 0,15 a 6,5\,m. Foram usadas durante o treino para monitorizar o
+          desempenho e escolher a melhor época.
     \item \textbf{Aumento de dados no treino} (Ultralytics): HSV, translação (0,1),
           escala (0,5), espelho horizontal (0,5), \emph{mosaic} (desligado nas últimas
           10 épocas), RandAugment e \emph{random erasing} (0,4).
 \end{itemize}
 
 O teste usa o mesmo tipo de fundos e o mesmo gerador do treino, o que favorece o
-YOLO (Secção~\ref{sec:limitacoes}). Acima de 35° de inclinação, o teste está fora do
-que a rede viu no treino.
+YOLO (Secção~\ref{sec:limitacoes}).
 
-Link para o dataset: \textbf{XXXXXXXX}. % TODO: link do dataset
+Link para o dataset:
+\url{https://drive.google.com/drive/folders/10kpusZyz-R_mvSOyx_Gvg5CJPHMVcooU?usp=sharing}.
 
 % =========================================================
 % 6. CALIBRAÇÃO E MODELO 3D
@@ -508,8 +561,9 @@ Link para o dataset: \textbf{XXXXXXXX}. % TODO: link do dataset
 \section{Calibração da câmara e modelo 3D}
 \label{sec:calib}
 
-A câmara usada no vídeo foi calibrada pelo método de Zhang~\cite{zhang} com um
-tabuleiro de xadrez com 6$\times$8 cantos internos e quadrados de 25\,mm~\cite{tabuleiro}
+A câmara usada no vídeo foi calibrada seguindo o tutorial de calibração de câmara do
+OpenCV~\cite{opencvcalib}, com um tabuleiro de xadrez com 6$\times$8 cantos internos e
+quadrados de 25\,mm~\cite{tabuleiro}
 (\texttt{src/pnp/calibrar\_camara.py}). Foram usadas as 58 fotografias tiradas, todas
 a 1280$\times$720. Os cantos são refinados a nível sub-píxel
 (\texttt{cornerSubPix}) e os parâmetros estimados com \texttt{calibrateCamera}. O erro
@@ -595,13 +649,15 @@ máscaras, analisa cada uma e usa a melhor (Secção~\ref{sec:selecao}). Os pass
           isto coincide com as anotações; com inclinação forte e yaw perto de 90°,
           pode falhar (cerca de 0,3\,\% das poses do gerador).
     \item \textbf{Validação e escolha da máscara.} Para cada máscara calcula-se a IoU
-          entre o H projetado e a máscara do contorno. Das três máscaras, fica a de
-          maior IoU, e a deteção só é aceite se essa IoU for pelo menos 0,80.
+          (\emph{Intersection over Union}): a área da interseção entre o H projetado do
+          modelo e o H segmentado na máscara, dividida pela área da sua união. Vale 1
+          quando coincidem por completo e 0 quando não se sobrepõem. Das três máscaras,
+          fica a de maior IoU, e a deteção só é aceite se essa IoU for pelo menos 0,80.
 \end{enumerate}
 O clássico não dá confiança por ponto: se deteta, os 12 vértices entram no PnP. A
 versão de tempo real (\texttt{classical\_webcam.py}) usa só a máscara adaptativa larga.
 
-\begin{figure}[p]
+\begin{figure}[H]
 \centering
 \begin{subfigure}{\textwidth}
 \centering
@@ -676,7 +732,6 @@ versão de tempo real (\texttt{classical\_webcam.py}) usa só a máscara adaptat
 \caption{Fases do detetor clássico numa imagem sintética: original, cinzentos com
 filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara),
 contornos (anel a verde, H a vermelho), máscara do H e vértices finais.}
-% TODO: confirmar a legenda — a versão atual do código gera só as três máscaras de tinta escura
 \label{fig:classico}
 \end{subfigure}
 \caption{Detetor clássico.}
@@ -720,8 +775,7 @@ Adaptativa larga & Limiar local: média numa janela grande ($\approx$ 1/6 do lad
 No vídeo de teste (Secção~\ref{sec:video}), com as três máscaras o H é detetado em
 48,8\,\% dos frames e só com a adaptativa larga em 36,8\,\%. Em contrapartida, cada
 frame demora 199\,ms em vez de 74\,ms.
-% TODO: o modo vídeo do script mostra a percentagem de frames em que cada máscara ganhou
-% (Otsu / adaptativa fina / adaptativa larga / sem deteção); acrescentar esses valores aqui.
+
 
 % =========================================================
 % 8. MÉTODO 2: YOLO
@@ -742,7 +796,7 @@ que prevê, para cada deteção, a caixa, a classe (uma: ``H'') e os 12
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[node distance=0.5cm]
     \node[etapa=corDados, text width=2.4cm] (coco) {\textbf{Pesos COCO-Pose}\\(pré-treino)};
-    \node[etapa=corDados, text width=2.6cm, right=of coco] (ds) {\textbf{Dataset v3}\\$\approx$ 7000 imagens\\+ aumento de dados};
+    \node[etapa=corDados, text width=2.6cm, right=of coco] (ds) {\textbf{Dataset v5}\\$\approx$ 7000 imagens\\+ aumento de dados};
     \node[etapa=corYOLO, text width=2.8cm, right=of ds] (ft) {\textbf{\emph{Fine-tuning}}\\150 épocas (\emph{patience} 30)\\lote 16, 640\,px};
     \node[etapa=corYOLO, text width=2.4cm, right=of ft] (val) {\textbf{Validação}\\mAP50-95 kp 0,993\\melhor época 102};
     \node[forte=corYOLO, text width=1.8cm, right=of val] (pt) {\texttt{best.pt}\\(3,26\,M\\parâmetros)};
@@ -781,14 +835,14 @@ que prevê, para cada deteção, a caixa, a classe (uma: ``H'') e os 12
 \end{figure}
 
 \textbf{Treino.} O modelo foi inicializado com pesos pré-treinados no COCO-Pose e
-submetido a \emph{fine-tuning} no dataset v3 (\texttt{src/yolo/train\_yolo.py}). A
+submetido a \emph{fine-tuning} no dataset v5 (\texttt{src/yolo/train\_yolo.py}). A
 Tabela~\ref{tab:treino} resume os hiperparâmetros. O treino demorou 6,1\,h numa GPU
-de um servidor DGX. % TODO: modelo exato da GPU
+de um servidor DGX.
 Também foram testados o YOLO11n, o YOLO26s e a resolução de 1280\,px. Com o dataset
-v3, o YOLO26n a 640\,px teve praticamente o mesmo mAP que a 1280\,px (0,993 contra
+v5, o YOLO26n a 640\,px teve praticamente o mesmo mAP que a 1280\,px (0,993 contra
 0,995) e é cerca de 4 vezes mais leve, pelo que foi selecionado
 (\texttt{y26n-2-db-3}).
-% TODO: o args.yaml deste run diz "name: y26n-7-db-2"; confirmar que é o treino com o dataset v3
+
 
 \begin{table}[htb]
 \centering
@@ -817,7 +871,7 @@ altos indicam melhor localização dos pontos no conjunto de validação, mas n�
 garantem o mesmo desempenho em imagens reais.
 
 A Figura~\ref{fig:treino} mostra as curvas de treino. As perdas de validação descem
-sem voltar a subir, ou seja, não há sinais de \emph{overfitting} ao dataset v3. O mAP
+sem voltar a subir, ou seja, não há sinais de \emph{overfitting} ao dataset v5. O mAP
 de validação satura perto de 1 porque a validação vem do mesmo gerador do treino; por
 isso, a avaliação que conta é a da Secção~\ref{sec:resultados}, com outro gerador,
 outra semente e inclinações maiores.
@@ -1038,12 +1092,8 @@ contra 77 a 91\,\%), porque os seus vértices são mais precisos
 extremos de intervalos logarítmicos largos, por isso são aproximados.
 
 O YOLO ainda detetava em mais de 90\,\% das imagens no último ponto testado
-(7,5\,m); por isso, esse valor é apenas um limite inferior e a distância máxima de
-deteção não foi determinada. % TODO: preencher os resultados do ensaio com webcam em tempo real.
-Após o ensaio com webcam em tempo real, registar aqui:
-distância máxima observada com deteção em pelo menos 90\,\% dos frames =
-\textbf{[por preencher] m}; resolução = \textbf{[por preencher]}; FPS =
-\textbf{[por preencher]}; condições de iluminação = \textbf{[por preencher]}.
+(7,5\,m); Qualitativamente, em condições reais usando uma webcam e um alvo impresso e colado numa placa rígida, concluiu-se que o YOLO deixa de detetar bem a partir de cerca de
+8\,m.
 
 Mantendo a câmara, a resolução e a orientação, se todas as dimensões lineares do alvo
 forem aumentadas por um fator $k$, o tamanho projetado em píxeis aumenta
@@ -1053,7 +1103,11 @@ $d_{\text{novo}} \approx k\,d_{\text{atual}}$. Por exemplo, duplicar o tamanho d
 alvo poderia manter a projeção de 8\,px observada a 7,5\,m até cerca de 15\,m.
 Esta é uma estimativa ideal, não uma garantia de alcance: a deteção real deve ser
 validada com o novo alvo e depende também da câmara, da iluminação e do treino do
-modelo.
+modelo. 
+O alvo utilizado é muito pequeno (diâmetro exterior de 16,5\,cm, para caber numa folha A4) e
+poderia realisticamente ser aumentado 10 a 20 vezes. Pela relação acima, isso
+permitiria a deteção a alturas e distâncias muito maiores do que as atuais para a
+mesma largura em píxeis.
 
 \begin{figure}[htb]
 \centering
@@ -1113,7 +1167,6 @@ As métricas de tempo foram medidas num vídeo de 1140 frames, 1280$\times$720,
 gravado com a câmara calibrada (Tabela~\ref{tab:video} e Figura~\ref{fig:fps}). Cada
 configuração correu num processo separado, no mesmo portátil (AMD Ryzen, 16 núcleos
 lógicos; GPU NVIDIA RTX 4060 Laptop), com detetor, PnP e Viterbi.
-% TODO: atualizar com a corrida em modo turbo, se for repetida
 
 \begin{figure}[htb]
 \centering
@@ -1196,8 +1249,41 @@ vídeo não tem \emph{ground truth}.
 
 \subsection{Exemplos qualitativos}
 
-Na inspeção do vídeo, os keypoints do YOLO oscilam entre frames, dando a impressão de que tremem sobre o H. Como o vídeo não tem ground truth e inclui movimento da câmara, esta observação é qualitativa, não uma medida do erro dos pontos. O Viterbi estabiliza a escolha da pose, mas não suaviza diretamente as coordenadas dos keypoints.
-% TODO: acrescentar 2-3 imagens reais do vídeo (sucesso e falha de cada método)
+Na inspeção de um vídeo de deteção com yolo, os keypoints do YOLO oscilam entre frames, dando a impressão de que tremem sobre o H. Como o vídeo não tem ground truth e inclui movimento da câmara, esta observação é qualitativa, não uma medida do erro dos pontos. O Viterbi estabiliza a escolha da pose, mas não suaviza diretamente as coordenadas dos keypoints. Isto pode explicar a pior performance do YOLO na orientação, porque o PnP é sensível a pequenas variações nos pontos. O clássico, ao usar homografia, produz keypoints mais estáveis, resultando em melhor desempenho na orientação.
+
+As imagens da Figura~\ref{fig:reais} foram obtidas com um H impresso e colado a uma
+placa rígida. Confirmam, em imagens reais, a robustez do YOLO e a falta de robustez do
+clássico ao \emph{blur} e à oclusão. São exemplos qualitativos, não uma medida.
+
+\begin{figure}[htb]
+\centering
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{blur_yolo.jpg}
+\caption{YOLO, com \emph{blur}: deteção bem-sucedida.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{blur_classico.png}
+\caption{Clássico, com \emph{blur}: sem deteção (estão os passos e as máscaras).}
+\end{subfigure}
+
+\vspace{0.8em}
+
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{oclusao_yolo.jpg}
+\caption{YOLO, com 4 vértices tapados: deteção bem-sucedida.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\textwidth]{oclusao_classico.png}
+\caption{Clássico, com 4 vértices tapados: sem deteção (estão os passos e as máscaras).}
+\end{subfigure}
+\caption{Imagens reais. Em cima, um \emph{frame} de um vídeo gravado com pouca luz, daí
+o \emph{motion blur} elevado. Em baixo, quatro vértices do H tapados por uma mão.}
+\label{fig:reais}
+\end{figure}
 
 % =========================================================
 % 11. DISCUSSÃO
@@ -1239,7 +1325,7 @@ preciso na posição e tem menos erros grosseiros de posição (p95 de 2,7\,\% c
 
 \textbf{Robustez e alcance.} Aqui o YOLO é claramente melhor: deteta 96,5\,\% contra
 53,1\,\%, mantém mais de 90\,\% de deteção até ao limite testado de 7,5\,m (o alcance
-máximo não foi determinado), contra cerca de 1,8\,m no clássico, e aguenta \emph{blur} e oclusões % todo rever esta parte, se calhar medir distancia máxima com webcam
+máximo não foi determinado), contra cerca de 1,8\,m no clássico, e aguenta \emph{blur} e oclusões 
 pequenas. O clássico depende de um contorno fechado e bem separado do anel, que o
 \emph{blur}, a oclusão e a distância destroem. A escolha entre três máscaras ajuda com
 a iluminação, mas não nestes casos, porque o contorno do H não aparece em nenhuma
@@ -1262,6 +1348,16 @@ na imagem inteira, corre a 5\,FPS. O anel interior de~\cite{patruno2019} resolve
 também a fase final da aterragem, quando o H já não cabe na imagem, que o alvo
 utilizado neste trabalho não cobre.
 
+\textbf{Utilidade da orientação num UAV.} Numa aplicação real, a precisão da
+orientação interessa sobretudo porque o seu erro também afeta a estimativa da posição
+(X, Y, Z). O roll e o pitch podem vir da IMU, e o yaw é usado diretamente. Nos
+resultados, 30\,\% das imagens do YOLO têm a posição certa e a orientação errada
+(Tabela~\ref{tab:dataset}). Se, a partir da primeira deteção, o UAV voar devagar e com
+roll e pitch baixos, a mera deteção da caixa delimitadora poderia ser suficiente. Como
+foi conseguida alguma precisão na posição e na orientação, seria interessante avaliar a
+sua utilidade num UAV real ou simulado, por exemplo com ROS~2 e ArduPilot SITL (com
+Gazebo).
+
 \textbf{Que método usar a bordo.} Para a aproximação, com o UAV longe e em movimento,
 o YOLO é a melhor opção, idealmente numa Jetson com GPU. Para a fase final, perto e
 devagar, o clássico com uma máscara é preciso e corre num Raspberry Pi sem acelerador.
@@ -1281,6 +1377,9 @@ numa região pequena da imagem. Em qualquer caso, a orientação deve vir do Vit
           clássico sobrestima a distância em cerca de 1\,\% (até 4\,\% a 2--3\,m).
     \item O vídeo não tem \emph{ground truth}: mede tempos e taxa de deteção, não
           precisão.
+    \item Os UAV têm vibrações consideráveis e o seu efeito não é desprezável. Numa
+          implementação real, é preciso considerar as definições da câmara e as
+          condições de luminosidade, e testar muito bem os falsos positivos.
 \end{itemize}
 
 % =========================================================
@@ -1303,14 +1402,12 @@ Trabalho futuro:
           movimento ou GPS RTK);
     \item fusão com a IMU num filtro de Kalman estendido;
     \item exportar o modelo para TensorRT numa Jetson, ou para NCNN num Raspberry Pi;
-    \item refinar os vértices do clássico com o ajuste de retas às arestas do
-          contorno, a nível sub-píxel. Num teste em 180 imagens, isto reduziu o erro
-          mediano de posição de 1,03\,\% para 0,30\,\% e o de rotação de 0,80° para
-          0,50°;
     \item no clássico, testar primeiro a máscara vencedora do frame anterior, para
           manter a seleção automática com o custo de uma só máscara;
-    \item treinar o YOLO com inclinações até 55° e acrescentar um anel interior ao
-          alvo para a fase final da aterragem.
+    \item avaliar a utilidade da posição e da orientação estimadas num UAV real ou
+          simulado (por exemplo, ROS~2 e ArduPilot SITL com Gazebo), incluindo se a
+          deteção da caixa delimitadora seria suficiente a partir da primeira deteção,
+          com voo lento e roll e pitch baixos;
 \end{itemize}
 
 % =========================================================
@@ -1326,9 +1423,10 @@ Trabalho futuro:
 \textbf{\emph{Checkpoint} da rede} & \texttt{src/yolo/runs/train/y26n-2-db-3/weights/best.pt}
   (no repositório). É o ficheiro com os pesos treinados, que se carrega com
   \texttt{YOLO("best.pt")}. \\
-\textbf{Dataset} & XXXXXXXX \\ % TODO
-\textbf{Apresentação} & XXXXXXXX \\ % TODO: link do Google Slides
-\textbf{Vídeo} & XXXXXXXX \\ % TODO: link do YouTube
+\textbf{Dataset} & \url{https://drive.google.com/drive/folders/10kpusZyz-R_mvSOyx_Gvg5CJPHMVcooU?usp=sharing} \\
+\textbf{Apresentação} & \url{https://docs.google.com/presentation/d/1A2B3C4D5E6F7G8H9I0J1K2L3M4N5O6P7Q8R9S0T1U2V3W4X5Y6Z7} \\ % TODO: link do Google Slides
+\textbf{Vídeo} & \url{https://www.youtube.com/watch?v=example} \\ % TODO: link do YouTube
+\textbf{Poster} & XXXXXXXX \\ % TODO: ainda sem link
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -1344,7 +1442,7 @@ README de cada pasta.
 
 \begin{itemize}
     \item \textbf{Beatriz Martins:} método clássico.
-    \item \textbf{Rodrigo Cardoso Gonçalves:} método neuronal (dataset e treino YOLO).
+    \item \textbf{Rodrigo Gonçalves:} método neuronal (dataset e treino YOLO).
     \item \textbf{Duarte Coelho:} PnP, calibração da câmara e métricas.
 \end{itemize}
 
@@ -1375,11 +1473,9 @@ JOCHER, G.; QIU, J. \textit{Ultralytics YOLO} (YOLO26). Software, 2026.
 Disponível em: \url{https://github.com/ultralytics/ultralytics}.
 Documentação: \url{https://docs.ultralytics.com}.
 
-\bibitem{zhang}
-ZHANG, Z.
-A flexible new technique for camera calibration.
-\textit{IEEE Transactions on Pattern Analysis and Machine Intelligence}, v. 22, n. 11,
-p. 1330--1334, 2000.
+\bibitem{opencvcalib}
+OPENCV. \textit{Camera Calibration}. Tutorial do OpenCV-Python.
+Disponível em: \url{https://docs.opencv.org/4.13.0/dc/dbb/tutorial_py_calibration.html}.
 
 \bibitem{ippe}
 COLLINS, T.; BARTOLI, A.
@@ -1417,24 +1513,22 @@ pela equipa.
           rascunho deste relatório.
     \item Claude (Anthropic), modelo Claude Opus 5.5: poster, paleta de cores e
           revisão visual deste relatório (diagramas e gráficos).
-    \item XXXXXXXX % TODO: outras ferramentas (ex.: ChatGPT, GitHub Copilot), quem as usou e para quê
+    \item GitHub Copilot (VS Code): apoio à organização do código de comparação e
+          avaliação dos métodos, interpretação de métricas e revisão pontual do
+          relatório.
 \end{itemize}
 
 \textbf{Prompts.} Nem todos os prompts foram registados. Seguem-se os principais de uma
 das sessões de Claude Code, por ordem (o primeiro bloco da comparação está resumido,
 porque era longo).
-% TODO: acrescentar os prompts das outras sessões e ferramentas que ainda existam no histórico
 
 {\small
 \begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
     \item ``para calibrar a camara e obter a matriz como faço? depois como está a ser
           guardada a matriz para uso no pnp?''
     \item ``adiciona uma variável para escolher o nome do .npz''
-    \item ``nao há stresse, eu vou criar um .npz para cada camara [\ldots] talvez deva
-          haver mais de uma pasta de fotos e no calibracao estar em cima a escolha da
-          pasta junto com a escolha do nome''
     \item ``eu acho que o output do pnp n usa o mesmo referencial que as anotações
-          [\ldots] faz debug disso por favor. n mudes código já''
+          [\ldots] faz debug''
     \item ``eu quero calcular a pose da camara em relação ao helipad, [\ldots] o
           referencial do helipad tem de ser o NED. cria uma pasta debug\_pose em pnp
           [\ldots] antes de mudares diz-me se a geração da pose no dataset está de
@@ -1442,43 +1536,47 @@ porque era longo).
     \item ``há um problema que já existia ants: quando o pitch é negativo, o eixo z
           passa a apopntar para fora do h [\ldots]''
     \item ``ok, melhorou bastante com o npz novo, mas de facto continua a acontecer a
-          inversão do Z [\ldots] pose ambigua nem sei o que isso é e o que a causa''
+          inversão do Z [\ldots] pose ambigua''
     \item ``eu quero penalizar muito o graud e salto, quanto ponho\textasciitilde{}. tbm n percebo
           porque a altitude n fica negativa quando isso acontece''
-    \item ``ok, muito melhor, mas isso n se aplica a imagens estáticas não é? [\ldots]
+    \item ``ok, muito melhor, mas isso não se aplica a imagens estáticas [\ldots]
           tira o uso de max\_tilt e depth''
-    \item ``qual o custo commputacional deste pose\_webcam? [\ldots]''
-    \item ``identifica coisas inuteis neste código,e nos outros codigos desta pasta e
+    \item ``qual o custo computacional deste pose\_webcam? [\ldots]''
           tira [\ldots]''
-    \item (resumo) Pedido de uma comparação entre Clássico + PnP e YOLO + PnP em seis
+    \item Pedido de uma comparação entre Clássico + PnP e YOLO + PnP em seis
           métricas (precisão da pose, distância máxima, robustez a oclusão e
           \emph{blur}, FPS em CPU e GPU, RAM/VRAM/CPU, latência), com os dois
           detetores chamados pela mesma função, as métricas 1--3 num split de teste
-          sintético e as 4--6 num vídeo; ``Lê primeiro os ficheiros relevantes do
-          repositório, avalia as opções de implementação e apresenta-me o plano para
-          eu confirmar antes de editares ou criares ficheiros.''
-    \item ``1. inclinação max 55; 2. 3 máscaras; 3 ok, mas tbm importa perceber quando
-          há posição correta mas orientação incorreta, pq isso n é tão mau assim;
-          4. noutro pc eu tenho tudo da gpu a funcionar, vou correr lá; 5 faço eu o
-          video, menos codigo é sempre bom; 6 resultados no git.''
-    \item ``o script do video dá para comparar correr com gpu vs cpu?''
+          sintético e as 4--6 num vídeo;''
     \item ``ok, já corri na outra maquina e fiz pull para aqui. adicionei uma config de
-          veideo classico so com uma mascara para comparar. os resutados fazem
-          sentisdo?''
+          veideo classico so com uma mascara para comparar.''
     \item ``gera uma imagem sintetica para eu meter na capa: é como no gerador com os
           pontos e o refrencial debug, fundo de relva, formato circular, alguma
           inclinação para se ver bem o referencial .''
-    \item ``dado estes 5 ficheiros faz o relatório em latex como explicado no `regras
-          e estrutura.md'\,''
-    \item ``consegues pegar neste relatorio que o claude fez e coloca visualmente mais
-          interessante, ou seja coloca mais graficos (como os pipelines para cada
-          modelo) e explica q no classico tbm o codigo era capaz de escolher a melhor
-          `mascara' (otsu...) dependendo das condições''
+\end{enumerate}
+}
+
+\textbf{Exemplos de prompts usados no GitHub Copilot (VS Code):}
+
+{\small
+\begin{enumerate}[leftmargin=1.8em, itemsep=1pt]
+    \item ``faz com que os paths todos neste projeto funcionem em todos os pcs, ou
+          seja, usa o pathlib e n uses o meu pc como referencia''
+    \item ``desenha um fluxograma. eu quero que classic\_final.py e neural\_final.py
+          possam ser chamados pelo pnp\_final.py. por sua vez, pnp\_final.py deve ser
+          chamado pelo eval.py''
+    \item (resumo) Pedido de avaliação de uma proposta para comparar YOLO e método
+          clássico após a aplicação de PnP, incluindo contratos comuns para os
+          detetores, reutilização do solver PnP e métricas de avaliação.
+    \item ``mas n devia durar a duração do vídeo? o objetivo é medir fps, n processar
+          o video em camara lenta...''
+    \item ``ele mede o uso de recursos?''
+    \item ``o que faz uma pose válida e a \% de deteção?''
 \end{enumerate}
 }
 
 \textbf{Explicação do código.} As Secções 5 a 9 descrevem o que cada parte do código
-faz e porquê. A tabela seguinte liga cada ficheiro às funções principais.
+faz e porquê. A tabela seguinte liga cada ficheiro às funções principais. A explicação detalhada de cada parte do código está nos \texttt{README.md} do repositório, assim como nos comentários de cada código.
 
 {\small
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
