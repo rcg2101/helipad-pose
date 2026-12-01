@@ -12,8 +12,10 @@ MODELO = "y26n-2-db-3"
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parents[1]
 MODEL_PATH = ROOT / "src" / "yolo" / "runs" / "train" / MODELO / "weights" / "best.pt"
-CAMERA_NAME = "pc_bea.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
+CAMERA_NAME = "pc_rodrigo.npz"   # ficheiro de calibração em src/pnp (gerado pelo calibrar_camara.py)
 CAMERA_PATH = BASE / CAMERA_NAME
+WEBCAM_INDEX = 0  # 0 é a webcam interna do pc
+DEVICE = 0 # GPU (0) ou CPU ("cpu") para o YOLO; se não houver GPU, usar "cpu"
 
 for path in (MODEL_PATH, CAMERA_PATH):
     if not path.is_file():
@@ -22,7 +24,7 @@ for path in (MODEL_PATH, CAMERA_PATH):
 # --- Captura da webcam numa thread: o ciclo principal lê sempre o frame mais recente ---
 class WebcamStream:
     def __init__(self, src, width, height):
-        self.stream = cv.VideoCapture(src, cv.CAP_DSHOW)
+        self.stream = cv.VideoCapture(src, cv.CAP_MSMF)  # CAP_DSHOW (muito lento!!) ou CAP_MSMF (muito melhor) no Windows, CAP_V4L2 no Linux
         self.stream.set(cv.CAP_PROP_FRAME_WIDTH, width)
         self.stream.set(cv.CAP_PROP_FRAME_HEIGHT, height)
         _, self.frame = self.stream.read()
@@ -59,7 +61,7 @@ K, dist = cam["K"], cam["dist"]
 w, h = (int(v) for v in cam["size"])   # resolução da calibração (largura, altura)
 
 # Inicia a câmara em background com multithreading, à resolução da calibração
-cap_stream = WebcamStream(0, w, h).start()
+cap_stream = WebcamStream(WEBCAM_INDEX, w, h).start()
 time.sleep(1.0)
 
 real = (int(cap_stream.stream.get(cv.CAP_PROP_FRAME_WIDTH)),
@@ -83,7 +85,7 @@ while True:
         break
 
     # YOLO: imgsz=640 = mais preciso (~47 ms em CPU); 320 = ~2x mais rápido mas keypoints piores
-    res = model.predict(frame, imgsz=640, conf=0.25, device="cpu", verbose=False)[0]   # "cpu" ou 0 (GPU, precisa de torch com CUDA)
+    res = model.predict(frame, imgsz=640, conf=0.25, device=DEVICE, verbose=False)[0]   # "cpu" ou 0 (GPU, precisa de torch com CUDA)
     out = {"success": False}
     espelhada = None             # True se o YOLO numerou os 12 pontos ao espelho
 
@@ -124,7 +126,7 @@ while True:
 
     # Informação textual no painel superior
     if out["success"]:
-        draw_ned_axes(frame, K, dist, out["rvec"], out["tvec"], 0.03)
+        draw_ned_axes(frame, K, dist, out["rvec"], out["tvec"], 5*0.0165) #  5*0.0165 é o raio exterior, tamanho de referencial em metros 
 
         # Pose da câmara em relação ao heliponto (NED) e atitude da câmara (FRD)
         n_, e_, d_ = out["position_ned_m"]
@@ -143,7 +145,7 @@ while True:
         put(frame, "NUMERACAO ESPELHADA (YOLO) - pose rejeitada", 4, (0, 0, 255))
 
     put(frame, f"{fps:.0f} FPS   |   [q] Sair", 5, (0, 255, 255))
-    
+
     cv.imshow("Pose do H", frame)
     
     if cv.waitKey(1) & 0xFF == ord("q"):

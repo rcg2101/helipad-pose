@@ -10,9 +10,9 @@ MODEL_PATH = ROOT / "src" / "yolo" / "runs" / "train" / modelo / "weights" / "be
 # ---------------------------------------Preencher as variáveis abaixo---------------------------------------
 # 3 opções de SOURCE: webcam, vídeo ou imagem. Descomentar a desejada.
 
-SOURCE = 0 # para usar webcam
+#SOURCE = 0 # para usar webcam
 # SOURCE = ROOT / "data" / "dataset" / "videos" / "video.mp4" # para usar um vídeo
-#SOURCE = ROOT / "data" / "teste_beta" / "falhas_frames_vídeo_y21-1-1_1024_025_1" /"3.png" # para usar uma imagem
+SOURCE = ROOT / "data" / "teste_beta" / "falhas_frames_vídeo_y21-1-1_1024_025_1" /"4.png" # para usar uma imagem
 
 
 

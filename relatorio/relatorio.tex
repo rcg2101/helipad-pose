@@ -1,15 +1,18 @@
 % !TeX program = lualatex
 % Relatório helipad-pose. Compilar com LuaLaTeX (ex.: Overleaf, compilador LuaLaTeX).
 % Os "% TODO" marcam informação que falta preencher ou confirmar.
+% Figuras necessárias na pasta figs/: capa.png, classico_fases.png, yolo_treino.png,
+% comparacao.png (e, opcionalmente, Brasao_ufsc.png). Os restantes diagramas e
+% gráficos são desenhados em TikZ/pgfplots diretamente neste ficheiro.
 
 \documentclass[11pt, a4paper]{article}
 
-\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[a4paper, margin=2.4cm, headheight=14pt]{geometry}
 \usepackage{fontspec}
 \usepackage[english, main=portuguese, bidi=basic, provide=*]{babel}
 \babelprovide[import, onchar=ids fonts]{portuguese}
 \babelfont{rm}{TeX Gyre Pagella}
-\babelfont{sf}{Noto Sans}
+\babelfont{sf}{TeX Gyre Heros}
 
 \usepackage{microtype}
 \linespread{1.1}
@@ -17,7 +20,7 @@
 \setlength{\parskip}{0.6em}
 
 \usepackage{enumitem}
-\setlist[itemize]{label=-}
+\setlist[itemize]{label=\textcolor{azulUFSC}{\small$\blacktriangleright$}}
 
 \usepackage{amsmath}
 \usepackage{amssymb}
@@ -25,20 +28,86 @@
 \usepackage{array}
 \usepackage{tabularx}
 \usepackage{graphicx}
+\usepackage{xcolor}
 \usepackage{tikz}
-\usetikzlibrary{shapes.geometric, arrows.meta, positioning, patterns, calc}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, patterns, calc, fit, backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, /pgf/number format/assume math mode=true}
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[font=small, labelfont={bf,color=azulUFSC}, labelsep=period]{caption}
+\usepackage{subcaption}
 
 \usepackage{hyperref}
 \hypersetup{
     colorlinks=true,
-    linkcolor=blue!70!black,
-    citecolor=blue!70!black,
-    urlcolor=blue!70!black
+    linkcolor=azulUFSC,
+    citecolor=azulUFSC,
+    urlcolor=azulUFSC
 }
 
+% ---------------------------------------------------------
+% Cores
+% ---------------------------------------------------------
 % cores institucionais da UFSC
 \definecolor{azulUFSC}{HTML}{005CA9}
 \definecolor{amareloUFSC}{HTML}{F7E300}
+\definecolor{ouro}{HTML}{C9A400}
+% cores de cada parte do pipeline (usadas em todos os diagramas e gráficos)
+\colorlet{corClassico}{azulUFSC}
+\definecolor{corYOLO}{HTML}{E07B00}
+\definecolor{corPose}{HTML}{2E8B57}
+\definecolor{corDados}{HTML}{6B7280}
+\definecolor{corOk}{HTML}{2E8B57}
+\definecolor{corParcial}{HTML}{F2B134}
+\definecolor{corErro}{HTML}{D1495B}
+\definecolor{corNada}{HTML}{BFC5CF}
+
+% ---------------------------------------------------------
+% Títulos, cabeçalho e rodapé
+% ---------------------------------------------------------
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{azulUFSC}}
+  {\colorbox{azulUFSC}{\makebox[1.6em]{\color{white}\thesection}}}{0.6em}{}
+  [{\color{ouro}\vspace{0.15em}\titlerule[1.2pt]}]
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{azulUFSC!85!black}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.8em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{azulUFSC} Estimação da pose de um UAV a partir de um heliponto ``H''}
+\fancyhead[R]{\sffamily\footnotesize\color{corDados} Visão clássica \emph{vs.} YOLO-Pose}
+\fancyfoot[C]{\sffamily\small\color{azulUFSC}\thepage}
+\renewcommand{\headrule}{{\color{azulUFSC!40}\hrule height 0.6pt}}
+\renewcommand{\footrulewidth}{0pt}
+
+% ---------------------------------------------------------
+% Caixas de destaque
+% ---------------------------------------------------------
+\newtcolorbox{ideia}[1][Ideia-chave]{
+  enhanced, breakable, colback=azulUFSC!5, colframe=azulUFSC,
+  boxrule=0pt, leftrule=3pt, arc=2pt, left=8pt, right=8pt, top=4pt, bottom=4pt,
+  fonttitle=\sffamily\bfseries\small, coltitle=azulUFSC, colbacktitle=azulUFSC!5,
+  title=#1, attach title to upper={\par\smallskip}, fontupper=\small}
+
+% ---------------------------------------------------------
+% Estilos TikZ comuns
+% ---------------------------------------------------------
+\tikzset{
+  etapa/.style={draw=#1, fill=#1!9, thick, rounded corners=3pt, align=center,
+                font=\sffamily\scriptsize, minimum height=0.95cm, inner sep=3pt},
+  etapa/.default=corDados,
+  forte/.style={draw=#1, fill=#1, text=white, thick, rounded corners=3pt, align=center,
+                font=\sffamily\scriptsize\bfseries, minimum height=0.95cm, inner sep=3pt},
+  decisao/.style={draw=#1, fill=#1!12, thick, diamond, aspect=1.6, align=center,
+                font=\sffamily\scriptsize, inner sep=1pt},
+  seta/.style={-{Stealth[length=2.2mm]}, thick, corDados},
+  rotulo/.style={font=\sffamily\scriptsize, text=corDados},
+  grupo/.style={draw=#1, dashed, rounded corners=5pt, inner sep=6pt, thick},
+}
 
 \graphicspath{{figs/}}
 
@@ -48,15 +117,15 @@
 % CAPA
 % =========================================================
 \begin{titlepage}
+\thispagestyle{empty}
 \begin{tikzpicture}[remember picture, overlay]
-    \fill[azulUFSC, opacity=0.05] (current page.south west) rectangle (current page.north east);
-    \fill[azulUFSC, opacity=0.5] (current page.south west) rectangle ([xshift=1.0cm]current page.north west);
-    \fill[amareloUFSC, opacity=0.5] ([xshift=1.1cm]current page.south west) rectangle ([xshift=1.22cm]current page.north west);
+    % \fill[azulUFSC, opacity=0.5] (current page.south west) rectangle ([xshift=1.0cm]current page.north west);
+    % \fill[amareloUFSC, opacity=0.5] ([xshift=1.1cm]current page.south west) rectangle ([xshift=1.22cm]current page.north west);
 \end{tikzpicture}
 
 \begin{center}
 
-\IfFileExists{Brasao_ufsc.png}{\includegraphics[width=3.0cm]{Brasao_ufsc.png}}{}
+\IfFileExists{figs/Brasao_ufsc.png}{\includegraphics[width=3.0cm]{Brasao_ufsc.png}}{}
 
 \vspace*{0.3cm}
 
@@ -132,12 +201,32 @@ fica dentro de 5\,\% da distância em 89,2\,\% e 46,4\,\% das imagens,
 respetivamente. Nas 523 imagens em que ambos detetam, o erro mediano de posição é de
 0,41\,cm (YOLO) e 0,97\,cm (clássico), e o de orientação é de 1,9° e 1,5°. O
 clássico é mais preciso perto (até cerca de 1,1\,m), mas falha com \emph{motion blur},
-oclusão e distância; o YOLO deteta até ao fim da gama testada (7,5\,m). Em vídeo
+oclusão e distância; o YOLO ainda deteta no limite da gama testada (7,5\,m), pelo que
+o seu alcance máximo não foi determinado. Em vídeo
 1280$\times$720, o YOLO corre a 15,3\,FPS em CPU e a 19,9\,FPS em GPU; o clássico a
 5,0\,FPS (13,2\,FPS só com uma máscara).
 Código: \url{https://github.com/rcg2101/helipad-pose}.
 Restantes recursos na Secção~\ref{sec:recursos}.
 \end{abstract}
+
+% Resultados principais em destaque
+\begin{center}
+\begin{tikzpicture}[
+    kpi/.style={draw=#1, fill=#1!7, rounded corners=4pt, thick, minimum width=3.55cm,
+                minimum height=2.15cm, align=center, font=\sffamily},
+    ]
+    \newcommand{\kpi}[6]{%
+      \node[kpi=azulUFSC] at (#1,0) {%
+        {\scriptsize\bfseries\color{azulUFSC} #2}\\[3pt]
+        {\Large\bfseries\color{corYOLO} #3}\,{\scriptsize\color{corYOLO}YOLO}\\[1pt]
+        {\Large\bfseries\color{corClassico} #4}\,{\scriptsize\color{corClassico}Clássico}\\[2pt]
+        {\tiny\color{corDados} #5}};}
+    \kpi{0}{Deteção}{96,5\,\%}{53,1\,\%}{1002 imagens de teste}{}
+    \kpi{3.85}{Erro de posição}{0,41\,cm}{0,97\,cm}{mediana, 523 imagens comuns}{}
+    \kpi{7.7}{Alcance}{$\geq$7,5\,m}{1,8\,m}{deteção $\geq 90\,\%$, imagens limpas}{}
+    \kpi{11.55}{Velocidade}{19,9}{5,0}{FPS em vídeo 1280$\times$720}{}
+\end{tikzpicture}
+\end{center}
 
 % =========================================================
 % 2. INTRODUÇÃO
@@ -150,10 +239,10 @@ referência de posição. Uma câmara a apontar para baixo e um alvo conhecido n
 permitem estimar a pose relativa ao alvo apenas com geometria projetiva.
 
 Existem marcadores fiduciais prontos a usar, como o ArUco, que trazem a
-deteção e a pose resolvidas pela biblioteca. Escolhemos um heliponto ``H'' para
+deteção e a pose resolvidas pela biblioteca. Foi escolhido um heliponto ``H'' para
 construir o \emph{pipeline} completo de raiz: detetar os vértices, resolver a simetria
-do H, calcular a pose e avaliar o resultado. O H é também o símbolo usado em
-helipontos reais~\cite{icao}.
+do H, calcular a pose e avaliar o resultado. A Figura~\ref{fig:pipeline} resume o
+\emph{pipeline}.
 
 Os objetivos foram:
 \begin{itemize}
@@ -166,6 +255,37 @@ As contribuições são: (i) um gerador de imagens sintéticas com pose exata, u
 para treino e teste; (ii) dois detetores com a mesma interface; (iii) um módulo PnP
 com convenções NED/FRD verificadas e seleção temporal da solução com Viterbi;
 (iv) uma avaliação comparativa em seis métricas.
+
+\begin{figure}[htb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.55cm and 0.6cm]
+    \node[forte=corDados, text width=1.6cm] (cam) {Imagem\\1280$\times$720};
+    \node[etapa=corClassico, text width=3.0cm, right=0.9cm of cam, yshift=0.85cm] (cl)
+         {\textbf{Clássico (OpenCV)}\\binarização + contornos\\+ homografia};
+    \node[etapa=corYOLO, text width=3.0cm, right=0.9cm of cam, yshift=-0.85cm] (yo)
+         {\textbf{YOLO26n-Pose}\\rede neuronal\\(uma passagem)};
+    \node[forte=corDados, text width=1.8cm, right=4.6cm of cam] (kp) {12 vértices\\+ confiança};
+    \node[etapa=corPose, text width=2.1cm, right=of kp] (pnp) {\textbf{PnP}\\IPPE + LM};
+    \node[etapa=corPose, text width=1.7cm, right=of pnp] (vit) {\textbf{Viterbi}\\(vídeo)};
+    \node[forte=corPose, text width=1.7cm, right=of vit] (out) {Pose\\NED / FRD};
+    \draw[seta] (cam.east) -- ++(0.35,0) |- (cl.west);
+    \draw[seta] (cam.east) -- ++(0.35,0) |- (yo.west);
+    \draw[seta] (cl.east) -- ++(0.35,0) |- (kp.west);
+    \draw[seta] (yo.east) -- ++(0.35,0) |- (kp.west);
+    \draw[seta] (kp) -- (pnp);
+    \draw[seta] (pnp) -- (vit);
+    \draw[seta] (vit) -- (out);
+    \begin{scope}[on background layer]
+      \node[grupo=corPose, fit=(pnp)(vit)] (gp) {};
+    \end{scope}
+    \node[rotulo, above=0.02cm of gp.north] {módulo de pose comum};
+\end{tikzpicture}}
+\caption{\emph{Pipeline} do projeto. Os dois detetores têm a mesma interface e
+partilham o módulo de pose. As cores (azul = clássico, laranja = YOLO, verde = pose)
+são as mesmas em todos os diagramas e gráficos do relatório.}
+\label{fig:pipeline}
+\end{figure}
 
 % =========================================================
 % 3. TRABALHO RELACIONADO
@@ -184,21 +304,15 @@ obtidos por uma assinatura de distância ponto-a-reta ao longo do contorno. Em v
 com \emph{ground truth} Vicon, reportam RMSE de 1,4\,cm e 1,0° a 10--30\,FPS num
 Odroid XU4. Outros trabalhos usam momentos de Hu e classificadores sobre
 \emph{blobs} ou deteção de segmentos e
-\emph{clustering}. O nosso alvo segue a geometria
+\emph{clustering}. O alvo utilizado segue a geometria
 de~\cite{patruno2019} (H com $4x \times 5x$ e anel de raios $4x$ e $5x$), sem o anel
-interior.
+interior, com $x = 16{,}5$\,mm para caber numa folha A4.
 
 \textbf{Deteção de \emph{keypoints} com redes neuronais.} Redes como a
 HRNet preveem mapas de calor por \emph{keypoint}, com elevada precisão
 mas custo alto. A família YOLO-Pose~\cite{yolopose} deteta o objeto e regride os
-\emph{keypoints} numa única passagem, o que a torna adequada para tempo real. Usámos o
+\emph{keypoints} numa única passagem, o que a torna adequada para tempo real. Foi utilizado o
 YOLO26n-Pose da Ultralytics~\cite{ultralytics}.
-
-\textbf{Geometria do H.} O Anexo~14, Vol.~II da ICAO~\cite{icao} define a marca de
-identificação do heliponto como um H branco com 3\,m de altura, 1,8\,m de largura e
-traço de 0,4\,m. % TODO: confirmar estes valores na edição do Anexo 14 citada
-O nosso H é mais largo ($4x \times 5x$, com $x = 16{,}5$\,mm), para manter a geometria
-de~\cite{patruno2019} e caber numa folha A4.
 
 % =========================================================
 % 4. FUNDAMENTOS TEÓRICOS
@@ -232,17 +346,47 @@ de reprojeção
 \min_{\mathbf{R},\mathbf{t}} \sum_{i} \big\| \mathbf{p}_i - \pi(\mathbf{K}, \mathbf{R}\mathbf{X}_i + \mathbf{t}) \big\|^2 .
 \end{equation}
 Para um alvo plano, o IPPE~\cite{ippe} resolve o problema analiticamente a partir da
-homografia e devolve as \textbf{duas} soluções que um plano admite. Usamos
-\texttt{cv.solvePnPGeneric} com \texttt{SOLVEPNP\_IPPE} e refinamos
-cada solução com Levenberg--Marquardt (\texttt{solvePnPRefineLM}). Não usamos RANSAC:
+homografia e devolve as \textbf{duas} soluções que um plano admite. Na implementação,
+utiliza-se \texttt{cv.solvePnPGeneric} com \texttt{SOLVEPNP\_IPPE} e cada solução é
+refinada com Levenberg--Marquardt (\texttt{solvePnPRefineLM}). Não se utiliza RANSAC:
 os 12 pontos vêm de um único detetor e, no caso do clássico, de uma homografia já
 consistente, por isso não há \emph{outliers} isolados a rejeitar.
 
-As duas soluções têm a inclinação espelhada em relação à linha de vista. Com o alvo
-pequeno ou visto quase de frente, os erros de reprojeção das duas são quase
-iguais, e escolher a de menor erro pode dar a orientação errada.
-A posição quase não muda entre as duas, o que é importante para a interpretação dos
-resultados (Secção~\ref{sec:resultados}).
+As duas soluções têm a inclinação espelhada em relação à linha de vista
+(Figura~\ref{fig:ambiguidade}). Com o alvo pequeno ou visto quase de frente, os erros
+de reprojeção das duas são quase iguais, e escolher a de menor erro pode dar a
+orientação errada. A posição quase não muda entre as duas, o que é importante para a
+interpretação dos resultados (Secção~\ref{sec:resultados}).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[scale=0.95, font=\sffamily\scriptsize]
+    % câmara
+    \fill[corDados] (-0.35,3.0) rectangle (0.35,3.45);
+    \fill[corDados] (-0.18,2.75) -- (0.18,2.75) -- (0.28,3.0) -- (-0.28,3.0) -- cycle;
+    \node[above, text=corDados] at (0,3.45) {câmara};
+    % linha de vista
+    \draw[dashed, corDados] (0,2.75) -- (0,0.1);
+    \node[rotate=90, rotulo, fill=white, inner sep=1pt] at (0,1.55) {linha de vista};
+    % solução A
+    \begin{scope}[shift={(0,0)}, rotate=18]
+      \draw[very thick, corPose] (-1.9,0) -- (1.9,0);
+      \draw[-Stealth, thick, corPose] (0,0) -- (0,1.2);
+    \end{scope}
+    % solução B
+    \begin{scope}[shift={(0,0)}, rotate=-18]
+      \draw[very thick, corYOLO] (-1.9,0) -- (1.9,0);
+      \draw[-Stealth, thick, corYOLO] (0,0) -- (0,1.2);
+    \end{scope}
+    \fill[black] (0,0) circle (1.6pt);
+    \node[text=corPose, anchor=west] at (2.0,0.75) {solução A (inclinação $+\alpha$)};
+    \node[text=corYOLO, anchor=west] at (2.0,-0.65) {solução B (inclinação $-\alpha$)};
+    \node[anchor=west, text width=5.2cm, align=left] at (6.0,1.6)
+      {Mesma posição, inclinação espelhada em relação à linha de vista.};
+\end{tikzpicture}
+\caption{Ambiguidade do alvo plano: as duas soluções do IPPE.}
+\label{fig:ambiguidade}
+\end{figure}
 
 \subsection{Referenciais e ângulos de Euler}
 
@@ -277,40 +421,6 @@ o vértice 0 é o canto superior esquerdo e a numeração segue no sentido horá
 direita) só é explicável com a câmara por baixo do chão; essas soluções são
 rejeitadas.
 
-\subsection{Enquadramento no processamento de imagem}
-
-O \emph{pipeline} pode ser lido com a classificação usual em processamento de imagem
-(Figura~\ref{fig:pipeline}):
-imagem $\rightarrow$ imagem (I$\rightarrow$I: cinzentos, filtragem, binarização),
-imagem $\rightarrow$ medida (I$\rightarrow$M: contornos e vértices, ou a rede neuronal)
-e medida $\rightarrow$ medida (M$\rightarrow$M: PnP, conversão para NED e Viterbi).
-
-\begin{figure}[htb]
-\centering
-\begin{tikzpicture}[
-    node distance=0.45cm and 0.45cm,
-    box/.style={draw, rounded corners, align=center, font=\small, minimum height=0.9cm, inner sep=4pt},
-    arr/.style={-Stealth, thick}]
-    \node[box, fill=gray!10] (cam) {Imagem\\1280$\times$720};
-    \node[box, fill=blue!8, right=of cam, yshift=0.75cm] (cl) {Clássico (OpenCV)\\I$\rightarrow$I + I$\rightarrow$M};
-    \node[box, fill=orange!12, right=of cam, yshift=-0.75cm] (yo) {YOLO26n-Pose\\I$\rightarrow$M};
-    \node[box, fill=gray!10, right=1.0cm of cam, xshift=3.4cm] (kp) {12 vértices\\+ confiança};
-    \node[box, fill=green!10, right=of kp] (pnp) {PnP IPPE + LM\\M$\rightarrow$M};
-    \node[box, fill=green!10, right=of pnp] (vit) {Viterbi\\(vídeo)};
-    \node[box, fill=gray!10, below=of vit] (out) {Pose NED/FRD};
-    \draw[arr] (cam.east) -- (cl.west);
-    \draw[arr] (cam.east) -- (yo.west);
-    \draw[arr] (cl.east) -- (kp.west);
-    \draw[arr] (yo.east) -- (kp.west);
-    \draw[arr] (kp) -- (pnp);
-    \draw[arr] (pnp) -- (vit);
-    \draw[arr] (vit) -- (out);
-\end{tikzpicture}
-\caption{\emph{Pipeline} do projeto. Os dois detetores têm a mesma interface e
-partilham o módulo de pose.}
-\label{fig:pipeline}
-\end{figure}
-
 % =========================================================
 % 5. DATASET
 % =========================================================
@@ -321,7 +431,7 @@ partilham o módulo de pose.}
 Não havia um dataset público com este alvo nem forma de medir a pose real das
 fotografias, por isso as imagens foram geradas sinteticamente
 (\texttt{data/generate\_dataset\_v5/gen\_synthetic\_v5.py}). Cada imagem é composta
-por:
+pelos passos da Figura~\ref{fig:gerador}:
 \begin{enumerate}[leftmargin=1.8em]
     \item uma pose amostrada por hipercubo latino em roll, pitch, yaw e distância
           (0,15 a 6,5\,m, uniforme em escala logarítmica), com todos os vértices
@@ -335,6 +445,26 @@ por:
           (15\,\%), gradientes de luz, sombras, gama, desfocagem, ruído e compressão
           JPEG.
 \end{enumerate}
+
+\begin{figure}[htb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.5cm]
+    \node[etapa=corDados, text width=2.35cm] (p) {\textbf{1. Pose}\\hipercubo latino\\0,15--6,5\,m (log)};
+    \node[etapa=corDados, text width=2.35cm, right=of p] (f) {\textbf{2. Fundo}\\80\,\% fotos reais\\20\,\% procedimental};
+    \node[etapa=corDados, text width=2.35cm, right=of f] (h) {\textbf{3. Pad + H}\\9 formas, cores\\homografia exata};
+    \node[etapa=corDados, text width=2.6cm, right=of h] (r) {\textbf{4. Perturbações}\\blur (65\,\%), oclusão,\\sombras, ruído, JPEG};
+    \node[forte=corYOLO, text width=1.9cm, right=0.8cm of r, yshift=0.75cm] (o1) {imagem +\\rótulo YOLO};
+    \node[forte=corPose, text width=1.9cm, right=0.8cm of r, yshift=-0.75cm] (o2) {JSON com\\pose exata};
+    \draw[seta] (p) -- (f); \draw[seta] (f) -- (h); \draw[seta] (h) -- (r);
+    \draw[seta] (r.east) -- ++(0.3,0) |- (o1.west);
+    \draw[seta] (r.east) -- ++(0.3,0) |- (o2.west);
+\end{tikzpicture}}
+\caption{Gerador sintético: cada imagem sai com os 12 vértices anotados (para o
+YOLO) e com a pose exata (para avaliar os dois métodos).}
+\label{fig:gerador}
+\end{figure}
+
 Cerca de 12\,\% das imagens não têm H (negativos). A câmara é \emph{pinhole} sem
 distorção, com 1280$\times$720 píxeis e 70° de campo horizontal
 ($f_x \approx 914$\,px). Esta aleatoriedade segue a ideia de \emph{domain
@@ -383,8 +513,8 @@ tabuleiro de xadrez com 6$\times$8 cantos internos e quadrados de 25\,mm~\cite{t
 (\texttt{src/pnp/calibrar\_camara.py}). Foram usadas as 58 fotografias tiradas, todas
 a 1280$\times$720. Os cantos são refinados a nível sub-píxel
 (\texttt{cornerSubPix}) e os parâmetros estimados com \texttt{calibrateCamera}. O erro
-de reprojeção ficou em 0,27\,px (RMS), abaixo do limite de cerca de 0,5\,px que
-usámos como critério:
+de reprojeção ficou em 0,27\,px (RMS), abaixo do limite de cerca de 0,5\,px definido
+como critério:
 \[
 \mathbf{K} = \begin{bmatrix} 970{,}05 & 0 & 656{,}57 \\ 0 & 969{,}86 & 354{,}14 \\ 0 & 0 & 1 \end{bmatrix},
 \qquad
@@ -401,7 +531,7 @@ $4x = 66$\,mm, altura $5x = 82{,}5$\,mm, traço $x$, anel com raios $4x$ e $5x$.
 \begin{figure}[htb]
 \centering
 \begin{tikzpicture}[scale=0.62]
-    \draw[line width=6.2pt, gray!55] (0,0) circle (4.5);
+    \fill[black!85, even odd rule] (0,0) circle (5) (0,0) circle (4);
     \filldraw[fill=black!85, draw=black]
       (-2,2.5) -- (-1,2.5) -- (-1,0.5) -- (1,0.5) -- (1,2.5) -- (2,2.5) --
       (2,-2.5) -- (1,-2.5) -- (1,-0.5) -- (-1,-0.5) -- (-1,-2.5) -- (-2,-2.5) -- cycle;
@@ -419,8 +549,8 @@ $4x = 66$\,mm, altura $5x = 82{,}5$\,mm, traço $x$, anel com raios $4x$ e $5x$.
     \draw[|-|] (-2,-3.2) -- (2,-3.2) node[midway, below, font=\small] {$4x$};
     \draw[|-|] (-2.7,-2.5) -- (-2.7,2.5) node[midway, left, font=\small] {$5x$};
     \draw[|-|] (-2,3.1) -- (-1,3.1) node[midway, above, font=\small] {$x$};
-    \draw[dashed] (0,0) -- (45:4) node[pos=0.75, above left, font=\small] {$4x$};
-    \draw[dashed] (0,0) -- (-30:5) node[pos=0.85, below, font=\small] {$5x$};
+    \draw[dashed, corYOLO, thick] (0,0) -- (40:4) node[pos=0.86, fill=white, inner sep=1pt, font=\small, text=black] {$4x$};
+    \draw[dashed, corYOLO, thick] (0,0) -- (-35:5) node[pos=0.62, fill=white, inner sep=1pt, font=\small, text=black] {$5x$};
 \end{tikzpicture}
 \caption{Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$
 ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para
@@ -433,8 +563,9 @@ dentro do papel).}
 % =========================================================
 \section{Método 1: visão clássica + PnP}
 
-O detetor clássico (\texttt{src/classical/classical\_analise.py}) segue estes passos
-(Figura~\ref{fig:classico}):
+O detetor clássico (\texttt{src/classical/classical\_analise.py}) está resumido na
+Figura~\ref{fig:classico_pipeline}. Em vez de uma única binarização, o detetor gera três
+máscaras, analisa cada uma e usa a melhor (Secção~\ref{sec:selecao}). Os passos são:
 \begin{enumerate}[leftmargin=1.8em]
     \item \textbf{Pré-processamento.} Conversão para cinzentos e filtro gaussiano
           com $\sigma = 1$\,px, para reduzir o ruído sem arredondar os cantos.
@@ -463,41 +594,200 @@ O detetor clássico (\texttt{src/classical/classical\_analise.py}) segue estes p
           em que o topo do H aponta mais para cima na imagem. Com a câmara nivelada,
           isto coincide com as anotações; com inclinação forte e yaw perto de 90°,
           pode falhar (cerca de 0,3\,\% das poses do gerador).
-    \item \textbf{Validação.} A deteção é aceite se a IoU entre o H projetado e a
-          máscara do contorno for pelo menos 0,80. Das três máscaras, fica a de maior
-          IoU.
+    \item \textbf{Validação e escolha da máscara.} Para cada máscara calcula-se a IoU
+          entre o H projetado e a máscara do contorno. Das três máscaras, fica a de
+          maior IoU, e a deteção só é aceite se essa IoU for pelo menos 0,80.
 \end{enumerate}
 O clássico não dá confiança por ponto: se deteta, os 12 vértices entram no PnP. A
 versão de tempo real (\texttt{classical\_webcam.py}) usa só a máscara adaptativa larga.
 
-\begin{figure}[htb]
+\begin{figure}[p]
 \centering
-\includegraphics[width=0.92\textwidth]{classico_fases.png}
+\begin{subfigure}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.45cm and 0.45cm]
+    \node[forte=corDados, text width=1.2cm] (img) {Imagem};
+    \node[etapa=corClassico, text width=1.75cm, right=of img] (pre) {Cinzentos +\\gaussiano\\$\sigma = 1$\,px};
+    % três máscaras
+    \node[etapa=corClassico, text width=2.4cm, right=0.9cm of pre, yshift=1.45cm] (m1) {\textbf{Otsu}\\limiar global\\(histograma)};
+    \node[etapa=corClassico, text width=2.4cm, right=0.9cm of pre] (m2) {\textbf{Adaptativa fina}\\média local\\janela $\approx$ lado/24};
+    \node[etapa=corClassico, text width=2.4cm, right=0.9cm of pre, yshift=-1.45cm] (m3) {\textbf{Adaptativa larga}\\média local\\janela $\approx$ lado/6};
+    % análise de cada máscara
+    \foreach \i in {1,2,3} {
+      \node[etapa=corClassico, text width=2.2cm, right=0.5cm of m\i] (a\i) {anel $\rightarrow$ H $\rightarrow$\\12 vértices $\rightarrow$\\homografia};
+      \node[draw=corClassico, fill=white, circle, thick, font=\sffamily\scriptsize\bfseries,
+            inner sep=1pt, minimum size=0.8cm, right=0.35cm of a\i] (s\i) {IoU$_{\i}$};
+      \draw[seta] (m\i) -- (a\i);
+      \draw[seta] (a\i) -- (s\i);
+    }
+    \draw[seta] (img) -- (pre);
+    \draw[seta] (pre.east) -- ++(0.4,0) |- (m1.west);
+    \draw[seta] (pre.east) -- (m2.west);
+    \draw[seta] (pre.east) -- ++(0.4,0) |- (m3.west);
+    % seleção
+    \node[decisao=corYOLO, right=0.6cm of s2, text width=1.1cm] (max) {escolhe\\a maior\\IoU};
+    \draw[seta] (s1.east) -| (max.north);
+    \draw[seta] (s2.east) -- (max.west);
+    \draw[seta] (s3.east) -| (max.south);
+    \node[decisao=corPose, right=0.4cm of max, text width=0.95cm] (ok) {IoU\\$\geq$\,0,80?};
+    \draw[seta] (max) -- (ok);
+    \node[forte=corPose, text width=1.55cm, right=1.0cm of ok, yshift=0.8cm] (sim) {12 vértices\\$\rightarrow$ PnP};
+    \node[forte=corErro, text width=1.55cm, right=1.0cm of ok, yshift=-0.8cm] (nao) {sem deteção\\no frame};
+    \draw[seta] (ok.east) -- ++(0.25,0) |- node[pos=0.78, above, inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, text=corPose] {sim} (sim.west);
+    \draw[seta] (ok.east) -- ++(0.25,0) |- node[pos=0.78, below, inner sep=1.5pt, font=\sffamily\scriptsize\bfseries, text=corErro] {não} (nao.west);
+    \begin{scope}[on background layer]
+      \node[grupo=corClassico, fit=(m1)(m3)(s1)(s3)] (g) {};
+    \end{scope}
+    \node[rotulo, above=0.02cm of g.north] {as três máscaras são analisadas em paralelo, em cada frame};
+\end{tikzpicture}}
+\caption{Visão geral: três binarizações concorrentes e escolha automática pela IoU.}
+\label{fig:classico_geral}
+\end{subfigure}
+
+\vspace{0.9em}
+
+\begin{subfigure}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.45cm]
+    \node[etapa=corClassico, text width=2.2cm] (c) {\textbf{Contornos}\\\texttt{RETR\_CCOMP}\\(exterior + buracos)};
+    \node[etapa=corClassico, text width=2.6cm, right=of c] (an) {\textbf{Anel}\\elipses concêntricas\\áreas int./ext. 0,50--0,78};
+    \node[etapa=corClassico, text width=2.5cm, right=of an] (h) {\textbf{H}\\área 8--45\,\% do anel\\solidez 0,45--0,78};
+    \node[etapa=corClassico, text width=2.4cm, right=of h] (dp) {\textbf{Douglas--Peucker}\\12 tolerâncias\\$\Rightarrow$ 12 vértices};
+    \node[etapa=corClassico, text width=2.5cm, right=of dp] (hom) {\textbf{Homografia}\\12 deslocamentos\\menor erro RMS};
+    \node[etapa=corClassico, text width=2.0cm, right=of hom] (sym) {\textbf{Simetria}\\topo do H\\para cima};
+    \node[forte=corClassico, text width=1.3cm, right=of sym] (iou) {IoU\\modelo vs.\\máscara};
+    \draw[seta] (c) -- (an); \draw[seta] (an) -- (h); \draw[seta] (h) -- (dp);
+    \draw[seta] (dp) -- (hom); \draw[seta] (hom) -- (sym); \draw[seta] (sym) -- (iou);
+    \node[etapa=corDados, text width=2.6cm, below=0.55cm of an] (fb) {sem anel?\\procura o H isolado};
+    \draw[seta, dashed] (an.south) -- (fb.north);
+    \draw[seta, dashed] (fb.east) -| (h.south);
+\end{tikzpicture}}
+\caption{Análise de uma máscara (repetida para cada uma das três).}
+\label{fig:classico_mascara}
+\end{subfigure}
+
+\vspace{0.9em}
+
+\begin{subfigure}{\textwidth}
+\centering
+\includegraphics[width=0.9\textwidth]{classico_fases.png}
 \caption{Fases do detetor clássico numa imagem sintética: original, cinzentos com
 filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara),
 contornos (anel a verde, H a vermelho), máscara do H e vértices finais.}
+% TODO: confirmar a legenda — a versão atual do código gera só as três máscaras de tinta escura
 \label{fig:classico}
+\end{subfigure}
+\caption{Detetor clássico.}
+\label{fig:classico_pipeline}
 \end{figure}
+
+\subsection{Seleção automática da máscara}
+\label{sec:selecao}
+
+Uma só binarização não funciona bem em todas as condições de luz. Por isso, em cada
+frame o detetor calcula as três máscaras e corre a análise completa (anel, H, vértices
+e homografia) em cada uma. A pontuação de cada máscara é a IoU entre o H do modelo
+projetado e o H segmentado, e fica a máscara com maior IoU. Se nenhuma chegar a 0,80,
+o frame fica sem deteção. Assim, a binarização usada muda de frame para frame conforme
+a iluminação, sem ser preciso escolhê-la à mão. A Tabela~\ref{tab:mascaras} resume as
+três máscaras.
+
+\begin{table}[htb]
+\centering
+\caption{As três máscaras do detetor clássico e as condições em que cada uma tende a
+ser escolhida (comportamento esperado pelo princípio de cada método).}
+\label{tab:mascaras}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\color{corClassico}}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textcolor{black}{Máscara} & \textbf{Como define o limiar} & \textbf{Quando tende a ganhar} \\
+\midrule
+Otsu & Um único limiar para a imagem inteira, escolhido pelo histograma. &
+  Luz uniforme e bom contraste entre tinta e papel; falha quando há sombras ou
+  gradientes, porque parte do fundo passa o limiar. \\
+Adaptativa fina & Limiar local: média numa janela pequena ($\approx$ 1/24 do lado). &
+  Sombras e gradientes de luz, e H pequeno ou distante. Com o H grande, o traço é
+  mais largo do que a janela e fica ``oco'', mas o contorno exterior continua a dar o H. \\
+Adaptativa larga & Limiar local: média numa janela grande ($\approx$ 1/6 do lado). &
+  H grande ou próximo e imagens desfocadas: a janela cobre o traço inteiro e o H fica
+  preenchido. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+No vídeo de teste (Secção~\ref{sec:video}), com as três máscaras o H é detetado em
+48,8\,\% dos frames e só com a adaptativa larga em 36,8\,\%. Em contrapartida, cada
+frame demora 199\,ms em vez de 74\,ms.
+% TODO: o modo vídeo do script mostra a percentagem de frames em que cada máscara ganhou
+% (Otsu / adaptativa fina / adaptativa larga / sem deteção); acrescentar esses valores aqui.
 
 % =========================================================
 % 8. MÉTODO 2: YOLO
 % =========================================================
 \section{Método 2: YOLO-Pose + PnP}
 
-\textbf{Arquitetura.} Usámos o YOLO26n-Pose da Ultralytics~\cite{ultralytics}, a
+\textbf{Arquitetura.} Foi utilizado o YOLO26n-Pose da Ultralytics~\cite{ultralytics}, na
 versão \emph{nano} (3,26 milhões de parâmetros, 8,6 GFLOPs a 640\,px). A rede tem um
 \emph{backbone} convolucional, um \emph{neck} que junta várias escalas e uma cabeça
 que prevê, para cada deteção, a caixa, a classe (uma: ``H'') e os 12
-\emph{keypoints} com a respetiva confiança. Escolhemos a versão \emph{nano} por ser a
-que tem hipótese de correr num computador de bordo.
+\emph{keypoints} com a respetiva confiança (Figura~\ref{fig:yolo_pipeline}). A versão
+\emph{nano} foi selecionada por ter hipótese de correr num computador de bordo.
 
-\textbf{Treino.} Partimos dos pesos pré-treinados no COCO-Pose e fizemos
-\emph{fine-tuning} no dataset v3 (\texttt{src/yolo/train\_yolo.py}). A
+\begin{figure}[htb]
+\centering
+\begin{subfigure}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.5cm]
+    \node[etapa=corDados, text width=2.4cm] (coco) {\textbf{Pesos COCO-Pose}\\(pré-treino)};
+    \node[etapa=corDados, text width=2.6cm, right=of coco] (ds) {\textbf{Dataset v3}\\$\approx$ 7000 imagens\\+ aumento de dados};
+    \node[etapa=corYOLO, text width=2.8cm, right=of ds] (ft) {\textbf{\emph{Fine-tuning}}\\150 épocas (\emph{patience} 30)\\lote 16, 640\,px};
+    \node[etapa=corYOLO, text width=2.4cm, right=of ft] (val) {\textbf{Validação}\\mAP50-95 kp 0,993\\melhor época 102};
+    \node[forte=corYOLO, text width=1.8cm, right=of val] (pt) {\texttt{best.pt}\\(3,26\,M\\parâmetros)};
+    \draw[seta] (coco) -- (ds); \draw[seta] (ds) -- (ft); \draw[seta] (ft) -- (val); \draw[seta] (val) -- (pt);
+\end{tikzpicture}}
+\caption{Treino (\emph{transfer learning} + \emph{fine-tuning}).}
+\end{subfigure}
+
+\vspace{0.8em}
+
+\begin{subfigure}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.45cm]
+    \node[forte=corDados, text width=1.5cm] (img) {Imagem\\1280$\times$720};
+    \node[etapa=corYOLO, text width=1.7cm, right=of img] (lb) {redução\\a 640\,px\\(\emph{letterbox})};
+    \node[etapa=corYOLO, text width=1.7cm, right=of lb, minimum height=1.6cm] (bb) {\textbf{Backbone}\\convolucional\\(características)};
+    \node[etapa=corYOLO, text width=1.6cm, right=of bb, minimum height=1.35cm] (nk) {\textbf{Neck}\\várias\\escalas};
+    \node[etapa=corYOLO, text width=2.3cm, right=of nk, minimum height=1.6cm] (hd) {\textbf{Cabeça}\\caixa + classe ``H''\\12 $\times$ ($x$, $y$, $c_i$)};
+    \node[decisao=corYOLO, right=0.5cm of hd, text width=1.25cm] (cx) {caixa\\conf.\\$\geq 0{,}25$};
+    \node[etapa=corYOLO, text width=1.7cm, right=0.5cm of cx] (best) {deteção de\\maior\\confiança};
+    \node[decisao=corPose, right=0.5cm of best, text width=1.15cm] (ci) {$c_i \geq 0{,}5$\\(mín. 4)};
+    \node[forte=corPose, text width=1.2cm, right=0.5cm of ci] (pnp) {PnP};
+    \draw[seta] (img) -- (lb); \draw[seta] (lb) -- (bb); \draw[seta] (bb) -- (nk);
+    \draw[seta] (nk) -- (hd); \draw[seta] (hd) -- (cx); \draw[seta] (cx) -- (best);
+    \draw[seta] (best) -- (ci); \draw[seta] (ci) -- (pnp);
+    \begin{scope}[on background layer]
+      \node[grupo=corYOLO, fit=(bb)(hd)] (net) {};
+    \end{scope}
+    \node[rotulo, above=0.02cm of net.north] {YOLO26n-Pose: uma única passagem pela rede};
+\end{tikzpicture}}
+\caption{Inferência.}
+\end{subfigure}
+\caption{\emph{Pipeline} do método neuronal.}
+\label{fig:yolo_pipeline}
+\end{figure}
+
+\textbf{Treino.} O modelo foi inicializado com pesos pré-treinados no COCO-Pose e
+submetido a \emph{fine-tuning} no dataset v3 (\texttt{src/yolo/train\_yolo.py}). A
 Tabela~\ref{tab:treino} resume os hiperparâmetros. O treino demorou 6,1\,h numa GPU
 de um servidor DGX. % TODO: modelo exato da GPU
-Testámos também o YOLO11n, o YOLO26s e a resolução de 1280\,px; com o dataset v3, o
-YOLO26n a 640\,px teve praticamente o mesmo mAP que a 1280\,px (0,993 contra 0,995)
-e é cerca de 4 vezes mais leve, por isso foi o escolhido (\texttt{y26n-2-db-3}).
+Também foram testados o YOLO11n, o YOLO26s e a resolução de 1280\,px. Com o dataset
+v3, o YOLO26n a 640\,px teve praticamente o mesmo mAP que a 1280\,px (0,993 contra
+0,995) e é cerca de 4 vezes mais leve, pelo que foi selecionado
+(\texttt{y26n-2-db-3}).
 % TODO: o args.yaml deste run diz "name: y26n-7-db-2"; confirmar que é o treino com o dataset v3
 
 \begin{table}[htb]
@@ -518,6 +808,14 @@ mAP50 \emph{keypoints} (val.) & 0,995 & mAP50-95 \emph{keypoints} (val.) & 0,993
 \end{tabular}
 \end{table}
 
+O mAP (\emph{mean Average Precision}) resume o desempenho através da área sob a
+curva precisão--\emph{recall}, calculada para cada classe e depois promediada. Para
+os \emph{keypoints}, a correspondência entre os pontos previstos e anotados é avaliada
+pelo OKS (\emph{Object Keypoint Similarity}). O mAP50 usa um limiar OKS de 0,50; o
+mAP50--95 é a média para limiares de 0,50 a 0,95, em passos de 0,05. Valores mais
+altos indicam melhor localização dos pontos no conjunto de validação, mas não
+garantem o mesmo desempenho em imagens reais.
+
 A Figura~\ref{fig:treino} mostra as curvas de treino. As perdas de validação descem
 sem voltar a subir, ou seja, não há sinais de \emph{overfitting} ao dataset v3. O mAP
 de validação satura perto de 1 porque a validação vem do mesmo gerador do treino; por
@@ -526,7 +824,7 @@ outra semente e inclinações maiores.
 
 \begin{figure}[htb]
 \centering
-\includegraphics[width=\textwidth]{yolo_treino.png}
+\includegraphics[width=0.85\textwidth]{resultados_treino.jpeg}
 \caption{Curvas de treino do \texttt{y26n-2-db-3}: perdas de treino e de validação
 (caixa, pose, objetividade dos \emph{keypoints}, classe) e métricas de validação
 (precisão, \emph{recall} e mAP da caixa B e dos \emph{keypoints} P).}
@@ -542,6 +840,7 @@ confiança $c_i \geq 0{,}5$ (pelo menos 4). O espelho horizontal no treino, com 
 % 9. MÓDULO DE POSE
 % =========================================================
 \section{Módulo de estimação de pose}
+\label{sec:pose}
 
 O módulo de pose (\texttt{src/pnp/pose\_h\_lib.py}) é comum aos dois métodos. A
 interface é a mesma para os dois detetores (\texttt{src/compare/detectors.py}):
@@ -550,7 +849,7 @@ interface é a mesma para os dois detetores (\texttt{src/compare/detectors.py}):
 \texttt{estimate\_pose(pts, conf, K, dist)},
 \end{center}
 com \texttt{pts} de dimensão $12 \times 2$ (NaN quando falta um ponto) e
-\texttt{conf} de dimensão 12. O módulo:
+\texttt{conf} de dimensão 12. O módulo (Figura~\ref{fig:pose_pipeline}):
 \begin{enumerate}[leftmargin=1.8em]
     \item filtra os pontos com $c_i \geq 0{,}5$ e exige pelo menos 4;
     \item calcula as duas soluções do IPPE, refina-as com LM e descarta as
@@ -567,6 +866,57 @@ com \texttt{pts} de dimensão $12 \times 2$ (NaN quando falta um ponto) e
           solução coerente no tempo;
     \item desenha os eixos N, E e D do heliponto na imagem (\texttt{draw\_ned\_axes}).
 \end{enumerate}
+
+\begin{figure}[htb]
+\centering
+\begin{subfigure}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=0.45cm]
+    \node[forte=corDados, text width=1.7cm] (in) {12 vértices\\+ confiança};
+    \node[decisao=corPose, right=of in, text width=1.15cm] (f) {$c_i \geq 0{,}5$\\(mín. 4)};
+    \node[etapa=corPose, text width=1.9cm, right=of f] (ippe) {\textbf{IPPE}\\2 soluções\\(A e B)};
+    \node[etapa=corPose, text width=1.7cm, right=of ippe] (lm) {\textbf{LM}\\refina\\cada uma};
+    \node[etapa=corPose, text width=2.1cm, right=of lm] (fis) {\textbf{Filtro físico}\\alvo à frente,\\câmara acima do chão};
+    \node[etapa=corPose, text width=1.8cm, right=of fis] (ned) {Euler 3-2-1\\posição NED\\+ reprojeção};
+    \node[forte=corPose, text width=2.5cm, right=0.7cm of ned, yshift=0.8cm] (est) {imagem isolada:\\menor reprojeção};
+    \node[forte=corPose, text width=2.5cm, right=0.7cm of ned, yshift=-0.8cm] (vid) {vídeo: Viterbi\\(10 frames)};
+    \draw[seta] (in) -- (f); \draw[seta] (f) -- (ippe); \draw[seta] (ippe) -- (lm);
+    \draw[seta] (lm) -- (fis); \draw[seta] (fis) -- (ned);
+    \draw[seta] (ned.east) -- ++(0.3,0) |- (est.west);
+    \draw[seta] (ned.east) -- ++(0.3,0) |- (vid.west);
+\end{tikzpicture}}
+\caption{Do conjunto de vértices à pose.}
+\end{subfigure}
+
+\vspace{0.8em}
+
+\begin{subfigure}{\textwidth}
+\centering
+\begin{tikzpicture}[x=2.15cm, y=1.05cm, font=\sffamily\scriptsize]
+    \foreach \k/\lab in {0/$k-4$,1/$k-3$,2/$k-2$,3/$k-1$,4/$k$} {
+      \node[text=corDados] at (\k,1.75) {\lab};
+      \node[draw=corPose, fill=corPose!12, circle, thick, minimum size=0.55cm] (A\k) at (\k,1) {A};
+      \node[draw=corYOLO, fill=corYOLO!12, circle, thick, minimum size=0.55cm] (B\k) at (\k,0) {B};
+    }
+    \foreach \k [evaluate=\k as \n using int(\k+1)] in {0,1,2,3} {
+      \draw[corDados!50, thin] (A\k) -- (A\n); \draw[corDados!50, thin] (B\k) -- (B\n);
+      \draw[corDados!50, thin] (A\k) -- (B\n); \draw[corDados!50, thin] (B\k) -- (A\n);
+    }
+    \draw[corPose, line width=2pt, -{Stealth}] (A0) -- (A1);
+    \draw[corPose, line width=2pt, -{Stealth}] (A1) -- (A2);
+    \draw[corPose, line width=2pt, -{Stealth}] (A2) -- (A3);
+    \draw[corPose, line width=2pt, -{Stealth}] (A3) -- (A4);
+    \node[anchor=west, text width=5.6cm, align=left] at (4.35,0.5)
+      {A e B: soluções do IPPE em cada frame. A verde, a sequência
+       escolhida (menor custo total).};
+\end{tikzpicture}
+\caption{Treliça do Viterbi numa janela de frames.}
+\end{subfigure}
+\caption{Módulo de estimação de pose, comum aos dois detetores.}
+\label{fig:pose_pipeline}
+\end{figure}
+
 As convenções foram verificadas de forma independente do gerador
 (\texttt{src/pnp/debug\_pose/}): com 3000 poses aleatórias e casos de sentido físico
 conhecido (câmara a Sul, pitch positivo, etc.), o PnP recupera a pose usada para
@@ -587,19 +937,55 @@ As métricas 1 a 3 foram medidas no conjunto de teste sintético
 Viterbi). As métricas 4 a 6 foram medidas num vídeo real
 (\texttt{src/compare/bench\_video.py}). Cada imagem com H fica numa classe:
 \begin{itemize}
-    \item \textbf{correta}: erro de posição $\leq 5\,\%$ da distância e erro de
+    \item \textbf{\textcolor{corOk}{correta}}: erro de posição $\leq 5\,\%$ da distância e erro de
           orientação $\leq 5^\circ$;
-    \item \textbf{só posição}: posição certa, orientação errada;
-    \item \textbf{posição errada};
-    \item \textbf{sem pose}: não detetou, ou o PnP falhou.
+    \item \textbf{\textcolor{corParcial!80!black}{só posição}}: posição certa, orientação errada;
+    \item \textbf{\textcolor{corErro}{posição errada}};
+    \item \textbf{\textcolor{corDados}{sem pose}}: não detetou, ou o PnP falhou.
 \end{itemize}
-A ``posição'' é o vetor câmara $\rightarrow$ H ($\mathbf{t}$). Separámos a classe
+A ``posição'' é o vetor câmara $\rightarrow$ H ($\mathbf{t}$). Foi criada a classe
 ``só posição'' porque, num UAV, a posição e o yaw são o que o controlador usa, e o
-roll e o pitch vêm da IMU. Como referência, passámos também os vértices anotados pelo
-mesmo PnP (``anotado''), o que dá 100\,\% de poses corretas e confirma que os erros
-vêm dos detetores e não do PnP.
+roll e o pitch vêm da IMU. Como referência, os vértices anotados também foram
+processados pelo mesmo PnP (``anotado''), o que dá 100\,\% de poses corretas e
+confirma que os erros vêm dos detetores e não do PnP.
 
 \subsection{Precisão da pose (métrica 1)}
+
+A Figura~\ref{fig:classes} resume a classificação das 1002 imagens com H e a
+Tabela~\ref{tab:dataset} dá os valores completos.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    xbar stacked, width=0.92\textwidth, height=3.9cm,
+    bar width=0.62cm, xmin=0, xmax=100, enlarge y limits=0.45,
+    symbolic y coords={Clássico,YOLO}, ytick=data,
+    yticklabel style={font=\sffamily\small\bfseries},
+    xlabel={\sffamily\small \% das 1002 imagens com H},
+    xticklabel style={font=\sffamily\scriptsize},
+    /pgf/number format/use comma,
+    legend style={at={(0.5,1.04)}, anchor=south, legend columns=4, draw=none,
+                  font=\sffamily\scriptsize, /tikz/every even column/.append style={column sep=0.35cm}},
+    y dir=reverse,
+    visualization depends on=rawx \as \valor,
+    nodes near coords={\ifdim\valor pt>8pt\pgfmathprintnumber[fixed, fixed zerofill, precision=1, use comma]{\valor}\fi},
+    nodes near coords style={font=\sffamily\scriptsize\bfseries, text=white},
+    every axis plot/.append style={draw=white, line width=0.6pt},
+    axis line style={corDados!60}, tick style={corDados!60},
+]
+\addplot[fill=corOk] coordinates {(41.5,Clássico) (59.2,YOLO)};
+\addplot[fill=corParcial] coordinates {(4.9,Clássico) (30.0,YOLO)};
+\addplot[fill=corErro] coordinates {(6.7,Clássico) (7.2,YOLO)};
+\addplot[fill=corNada, nodes near coords style={text=black!75}] coordinates {(46.9,Clássico) (3.6,YOLO)};
+\legend{pose correta, só posição certa, posição errada, sem pose}
+\end{axis}
+\end{tikzpicture}
+\caption{Classificação das poses no teste sintético (imagens isoladas, sem Viterbi).
+A faixa amarela do YOLO é, em grande parte, a ambiguidade do IPPE
+(Figura~\ref{fig:ambiguidade}).}
+\label{fig:classes}
+\end{figure}
 
 \begin{table}[htb]
 \centering
@@ -609,22 +995,22 @@ medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose.}
 \small
 \begin{tabular}{lrr}
 \toprule
- & \textbf{Clássico} & \textbf{YOLO} \\
+ & \textbf{\textcolor{corClassico}{Clássico}} & \textbf{\textcolor{corYOLO}{YOLO}} \\
 \midrule
-Detetado (\%) & 53,1 & 96,5 \\
-Pose correta (\%) & 41,5 & 59,2 \\
+Detetado (\%) & 53,1 & \textbf{96,5} \\
+Pose correta (\%) & 41,5 & \textbf{59,2} \\
 Só posição certa (\%) & 4,9 & 30,0 \\
 Posição errada (\%) & 6,7 & 7,2 \\
-Sem pose (\%) & 46,9 & 3,6 \\
-Falsos positivos nas imagens sem H (\%) & 5,1 & 0,0 \\
+Sem pose (\%) & 46,9 & \textbf{3,6} \\
+Falsos positivos nas imagens sem H (\%) & 5,1 & \textbf{0,0} \\
 \midrule
-Erro de posição, mediana (cm / \% da distância) & 0,97 / 1,37 & 0,41 / 0,66 \\
-Erro de posição, p95 (cm / \%) & 15,5 / 6,5 & 4,5 / 2,7 \\
-Erro de orientação, mediana (°) & 1,53 & 1,88 \\
-Erro de yaw, mediana (°) & 0,40 & 0,75 \\
-Erro de orientação, p95 (°) & 43,9 & 82,5 \\
+Erro de posição, mediana (cm / \% da distância) & 0,97 / 1,37 & \textbf{0,41 / 0,66} \\
+Erro de posição, p95 (cm / \%) & 15,5 / 6,5 & \textbf{4,5 / 2,7} \\
+Erro de orientação, mediana (°) & \textbf{1,53} & 1,88 \\
+Erro de yaw, mediana (°) & \textbf{0,40} & 0,75 \\
+Erro de orientação, p95 (°) & \textbf{43,9} & 82,5 \\
 \midrule
-Pose correta, inclinação até 35° / acima (\%) & 42,8 / 40,6 & 70,5 / 50,7 \\
+Pose correta, inclinação até 35° / acima (\%) & 42,8 / 40,6 & \textbf{70,5 / 50,7} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -640,7 +1026,7 @@ uma homografia ajustada a todo o contorno e são mais precisos.
 O clássico tem 5,1\,\% de falsos positivos nas imagens sem H; em 5 de 7 casos, o que
 detetou foram letras H reais em fundos com texto. O YOLO não teve nenhum.
 
-\subsection{Distância máxima (métrica 2)}
+\subsection{Alcance de deteção (métrica 2)}
 
 Nas imagens limpas (sem \emph{blur} nem H tapado ou cortado), o clássico deteta em
 pelo menos 90\,\% das imagens até cerca de 1,8\,m (H com 33\,px de largura); o YOLO
@@ -650,6 +1036,51 @@ cerca de 3\,m no YOLO. Até 1,1\,m, o clássico dá mais poses corretas (96 a 10
 contra 77 a 91\,\%), porque os seus vértices são mais precisos
 (Figura~\ref{fig:comparacao}, coluna da esquerda). Os limites indicados são os
 extremos de intervalos logarítmicos largos, por isso são aproximados.
+
+O YOLO ainda detetava em mais de 90\,\% das imagens no último ponto testado
+(7,5\,m); por isso, esse valor é apenas um limite inferior e a distância máxima de
+deteção não foi determinada. % TODO: preencher os resultados do ensaio com webcam em tempo real.
+Após o ensaio com webcam em tempo real, registar aqui:
+distância máxima observada com deteção em pelo menos 90\,\% dos frames =
+\textbf{[por preencher] m}; resolução = \textbf{[por preencher]}; FPS =
+\textbf{[por preencher]}; condições de iluminação = \textbf{[por preencher]}.
+
+Mantendo a câmara, a resolução e a orientação, se todas as dimensões lineares do alvo
+forem aumentadas por um fator $k$, o tamanho projetado em píxeis aumenta
+aproximadamente pelo mesmo fator à mesma distância. Assim, para manter o mesmo
+tamanho aparente, a distância poderá também aumentar aproximadamente por $k$:
+$d_{\text{novo}} \approx k\,d_{\text{atual}}$. Por exemplo, duplicar o tamanho do
+alvo poderia manter a projeção de 8\,px observada a 7,5\,m até cerca de 15\,m.
+Esta é uma estimativa ideal, não uma garantia de alcance: a deteção real deve ser
+validada com o novo alvo e depende também da câmara, da iluminação e do treino do
+modelo.
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize, x=1.75cm]
+    % eixo
+    \draw[corDados!60] (0,-0.45) -- (7.5,-0.45);
+    \foreach \d/\t in {0/0,1/1,2/2,3/3,4/4,5/5,6/6,7/7} {
+      \draw[corDados!60] (\d,-0.45) -- ++(0,-0.08) node[below, text=corDados] {\t};
+    }
+    \node[text=corDados] at (3.75,-1.25) {distância ao heliponto (m), imagens limpas};
+    % clássico
+    \node[anchor=east, font=\sffamily\small\bfseries, text=corClassico] at (-0.08,1.0) {Clássico};
+    \fill[corClassico!25, rounded corners=2pt] (0,0.82) rectangle (1.8,1.18);
+    \fill[corClassico, rounded corners=2pt] (0,0.82) rectangle (1.1,1.18);
+    \draw[corClassico] (1.1,1.18) -- (1.1,1.42) node[above, inner sep=1pt] {posição certa até 1,1\,m};
+    \node[anchor=west, text=corClassico] at (1.85,1.0) {deteta até $\approx$\,1,8\,m};
+    % YOLO
+    \node[anchor=east, font=\sffamily\small\bfseries, text=corYOLO] at (-0.08,0.0) {YOLO};
+    \fill[corYOLO!25, rounded corners=2pt] (0,-0.18) rectangle (7.5,0.18);
+    \fill[corYOLO, rounded corners=2pt] (0,-0.18) rectangle (3.0,0.18);
+    \node[text=white, font=\sffamily\scriptsize\bfseries] at (1.5,0) {posição certa até $\approx$\,3\,m};
+    \node[text=corYOLO!70!black] at (5.25,0) {deteta até ao fim da gama (7,5\,m)};
+\end{tikzpicture}
+\caption{Alcance de cada método: até onde deteta (claro) e até onde acerta a posição
+(escuro) em pelo menos 90\,\% das imagens limpas.}
+\label{fig:alcance}
+\end{figure}
 
 \begin{figure}[htb]
 \centering
@@ -663,8 +1094,8 @@ controlada).}
 
 \subsection{Robustez a oclusão e \emph{blur} (métrica 3)}
 
-Para isolar cada efeito, perturbámos as mesmas 272 imagens limpas (até 2,5\,m) com
-\emph{motion blur} de comprimento crescente e com discos a tapar 1 a 4 vértices
+Para isolar cada efeito, foram aplicadas perturbações às mesmas 272 imagens limpas
+(até 2,5\,m): \emph{motion blur} de comprimento crescente e discos a tapar 1 a 4 vértices
 (Figura~\ref{fig:comparacao}). Com \emph{blur} de 2 larguras de traço, o clássico
 deixa praticamente de detetar (0,7\,\%), enquanto o YOLO ainda deteta 93,0\,\% e dá
 51,1\,\% de poses corretas. O \emph{blur} une o traço do H ao anel e destrói o
@@ -676,12 +1107,51 @@ do próprio gerador, o YOLO também perde: com 2 ou mais vértices tapados, as p
 corretas descem para 44 a 52\,\%. O resultado depende muito do tamanho da oclusão.
 
 \subsection{FPS, recursos e latência (métricas 4 a 6)}
+\label{sec:video}
 
 As métricas de tempo foram medidas num vídeo de 1140 frames, 1280$\times$720,
-gravado com a câmara calibrada (Tabela~\ref{tab:video}). Cada configuração correu
-num processo separado, no mesmo portátil (AMD Ryzen, 16 núcleos lógicos; GPU NVIDIA
-RTX 4060 Laptop), com detetor, PnP e Viterbi.
+gravado com a câmara calibrada (Tabela~\ref{tab:video} e Figura~\ref{fig:fps}). Cada
+configuração correu num processo separado, no mesmo portátil (AMD Ryzen, 16 núcleos
+lógicos; GPU NVIDIA RTX 4060 Laptop), com detetor, PnP e Viterbi.
 % TODO: atualizar com a corrida em modo turbo, se for repetida
+
+\begin{figure}[htb]
+\centering
+\pgfplotsset{
+  barras/.style={
+    ybar, width=0.5\textwidth, height=5.2cm, bar width=0.62cm,
+    symbolic x coords={C3,C1,YC,YG}, xtick={C3,C1,YC,YG},
+    xticklabels={{Clássico\\3 másc.}, {Clássico\\1 másc.}, {YOLO\\CPU}, {YOLO\\GPU}},
+    xticklabel style={font=\sffamily\scriptsize, align=center},
+    yticklabel style={font=\sffamily\scriptsize},
+    ylabel style={font=\sffamily\small},
+    ymin=0, enlarge x limits=0.18,
+    nodes near coords, nodes near coords style={font=\sffamily\scriptsize\bfseries},
+    /pgf/number format/use comma,
+    axis line style={corDados!60}, tick style={corDados!60},
+    ymajorgrids, grid style={corDados!15},
+  }}
+\begin{tikzpicture}
+\begin{axis}[barras, ylabel={FPS (mais é melhor)}, ymax=24]
+\addplot[fill=corClassico, draw=none] coordinates {(C3,5.0) (C1,13.2)};
+\addplot[fill=corYOLO, draw=none] coordinates {(YC,15.3) (YG,19.9)};
+\end{axis}
+\end{tikzpicture}%
+\hfill
+\begin{tikzpicture}
+\begin{axis}[barras, ylabel={latência por frame (ms)}, ymax=420,
+    legend style={font=\sffamily\scriptsize, draw=none, at={(0.98,0.98)}, anchor=north east},
+    bar width=0.3cm, nodes near coords style={font=\sffamily\tiny}]
+\addplot[fill=corDados!70, draw=none] coordinates {(C3,199) (C1,74) (YC,63) (YG,47)};
+\addplot[fill=corDados!25, draw=none] coordinates {(C3,376) (C1,129) (YC,75) (YG,59)};
+\legend{média, p95}
+\end{axis}
+\end{tikzpicture}
+\caption{Desempenho em vídeo 1280$\times$720 (1140 frames). O YOLO é mais rápido e tem
+latência mais estável; o clássico com três máscaras é o mais lento e o mais
+irregular.}
+\label{fig:fps}
+\end{figure}
 
 \begin{table}[htb]
 \centering
@@ -691,43 +1161,75 @@ PnP + Viterbi por frame; o FPS inclui a leitura do vídeo.}
 \small
 \begin{tabular}{lrrrr}
 \toprule
- & \textbf{Clássico} & \textbf{Clássico} & \textbf{YOLO} & \textbf{YOLO} \\
+ & \textbf{\textcolor{corClassico}{Clássico}} & \textbf{\textcolor{corClassico}{Clássico}} & \textbf{\textcolor{corYOLO}{YOLO}} & \textbf{\textcolor{corYOLO}{YOLO}} \\
  & \textbf{3 máscaras} & \textbf{1 máscara} & \textbf{CPU} & \textbf{GPU} \\
 \midrule
-FPS & 5,0 & 13,2 & 15,3 & 19,9 \\
-Latência média / p95 (ms) & 199 / 376 & 74 / 129 & 63 / 75 & 47 / 59 \\
+FPS & 5,0 & 13,2 & 15,3 & \textbf{19,9} \\
+Latência média / p95 (ms) & 199 / 376 & 74 / 129 & 63 / 75 & \textbf{47 / 59} \\
 Deteção, média (ms) & 198,2 & 73,1 & 60,7 & 44,9 \\
 PnP + Viterbi, média (ms) & 0,7 & 0,5 & 2,4 & 2,3 \\
 CPU (núcleos ocupados) & 1,2 & 1,5 & 8,0 & 1,2 \\
-RAM, pico (MB) & 192 & 180 & 837 & 1436 \\
+RAM, pico (MB) & 192 & \textbf{180} & 837 & 1436 \\
 VRAM, pico reservado (MB) & -- & -- & -- & 74 \\
-Frames com deteção (\%) & 48,8 & 36,8 & 98,4 & 98,4 \\
+Frames com deteção (\%) & 48,8 & 36,8 & \textbf{98,4} & \textbf{98,4} \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+A latência média é a média do tempo de processamento por frame. O p95 é o percentil
+95: 95\,\% das observações ficam abaixo ou iguais a esse valor; neste caso, os 5\,\%
+restantes dos frames demoram mais. Por isso, o p95 evidencia frames lentos que a
+média pode esconder. O FPS mede o ritmo de processamento e, neste benchmark, inclui a
+leitura do vídeo, enquanto a latência mede deteção, PnP e Viterbi. Por isso, FPS e
+latência não são inversos exatos.
 
 O PnP e o Viterbi custam menos de 3\,ms: o tempo está quase todo na deteção. O
 clássico com 3 máscaras é o mais lento e tem a latência mais irregular, porque o
 tempo depende do número de contornos na imagem (os frames sem deteção são os mais
 lentos). Usar só uma máscara torna-o 2,7 vezes mais rápido, mas a deteção desce de
-48,8\,\% para 36,8\,\% dos frames. O YOLO tem latência estável e usa 8 núcleos em CPU.
-O ganho da GPU (1,3 vezes) é menor do que o esperado para um modelo \emph{nano}; não
-investigámos se se deve ao modo de energia do portátil ou ao pré-processamento em
-CPU. As percentagens de deteção no vídeo não indicam se a pose está certa, porque o
+48,8\,\% para 36,8\,\% dos frames: é o custo de perder a seleção automática da
+máscara (Secção~\ref{sec:selecao}). O YOLO tem latência estável e usa 8 núcleos em
+CPU. O ganho da GPU (1,3 vezes) é menor do que o esperado para um modelo \emph{nano};
+não foi investigado se a diferença se deve ao modo de energia do portátil ou ao
+pré-processamento em CPU. As percentagens de deteção no vídeo não indicam se a pose está certa, porque o
 vídeo não tem \emph{ground truth}.
 
 \subsection{Exemplos qualitativos}
 
-A capa mostra uma imagem sintética com o H numerado e os eixos N, E e D. A
-Figura~\ref{fig:classico} mostra uma deteção clássica bem-sucedida. Os casos de falha
-típicos são: o clássico com \emph{blur} forte, H pequeno ou anel tapado; o YOLO com a
-solução IPPE errada em imagens isoladas, com o H pequeno e visto quase de frente.
+Na inspeção do vídeo, os keypoints do YOLO oscilam entre frames, dando a impressão de que tremem sobre o H. Como o vídeo não tem ground truth e inclui movimento da câmara, esta observação é qualitativa, não uma medida do erro dos pontos. O Viterbi estabiliza a escolha da pose, mas não suaviza diretamente as coordenadas dos keypoints.
 % TODO: acrescentar 2-3 imagens reais do vídeo (sucesso e falha de cada método)
 
 % =========================================================
 % 11. DISCUSSÃO
 % =========================================================
 \section{Discussão}
+
+\begin{table}[htb]
+\centering
+\caption{Resumo da comparação. Em cada critério, \textcolor{corOk}{$\bullet$} indica o
+método melhor e \textcolor{corErro}{$\bullet$} o pior; \textcolor{corParcial}{$\bullet$}
+nos dois indica resultados semelhantes.}
+\label{tab:resumo}
+\small
+\newcommand{\bom}{\textcolor{corOk}{\large$\bullet$}}
+\newcommand{\igual}{\textcolor{corParcial}{\large$\bullet$}}
+\newcommand{\mau}{\textcolor{corErro}{\large$\bullet$}}
+\begin{tabularx}{0.92\textwidth}{@{}l c c X@{}}
+\toprule
+\textbf{Critério} & \textbf{\textcolor{corClassico}{Clássico}} & \textbf{\textcolor{corYOLO}{YOLO}} & \textbf{Valores (Clássico contra YOLO)} \\
+\midrule
+Pose correta até 1,1\,m & \bom & \mau & 96--100\,\% contra 77--91\,\% \\
+Erro de orientação (mediana) & \igual & \igual & 1,5° contra 1,9° \\
+Erro de posição (p95) & \mau & \bom & 6,5\,\% contra 2,7\,\% da distância \\
+Taxa de deteção & \mau & \bom & 53,1\,\% contra 96,5\,\% \\
+Alcance (deteção $\geq 90\,\%$) & \mau & \bom & $\approx$1,8\,m contra $\geq$7,5\,m (limite testado) \\
+\emph{Blur} de 2 larguras de traço (deteção) & \mau & \bom & 0,7\,\% contra 93,0\,\% \\
+Falsos positivos & \mau & \bom & 5,1\,\% contra 0\,\% \\
+FPS em vídeo & \mau & \bom & 5,0 contra 15,3 (CPU) e 19,9 (GPU) \\
+RAM (pico) & \bom & \mau & 192\,MB contra 837--1436\,MB \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \textbf{Precisão.} Quando ambos detetam, os erros medianos são da mesma ordem
 (menos de 1\,cm e 2°). O clássico é mais preciso na orientação e perto do alvo,
@@ -736,24 +1238,29 @@ preciso na posição e tem menos erros grosseiros de posição (p95 de 2,7\,\% c
 6,5\,\% da distância).
 
 \textbf{Robustez e alcance.} Aqui o YOLO é claramente melhor: deteta 96,5\,\% contra
-53,1\,\%, até 7,5\,m contra cerca de 1,8\,m, e aguenta \emph{blur} e oclusões
+53,1\,\%, mantém mais de 90\,\% de deteção até ao limite testado de 7,5\,m (o alcance
+máximo não foi determinado), contra cerca de 1,8\,m no clássico, e aguenta \emph{blur} e oclusões % todo rever esta parte, se calhar medir distancia máxima com webcam
 pequenas. O clássico depende de um contorno fechado e bem separado do anel, que o
-\emph{blur}, a oclusão e a distância destroem.
+\emph{blur}, a oclusão e a distância destroem. A escolha entre três máscaras ajuda com
+a iluminação, mas não nestes casos, porque o contorno do H não aparece em nenhuma
+delas.
 
 \textbf{Custo.} O clássico usa 4 a 8 vezes menos RAM e não precisa de GPU nem de
 bibliotecas de \emph{deep learning}. O YOLO é mais rápido do que o clássico com 3
 máscaras e tem latência mais previsível.
 
-\textbf{Comparação com Patruno et al.} Os erros relativos do
+\textbf{comparação com Patruno et al.} Os erros relativos do
 clássico (mediana de 1,4\,\% da distância) são da mesma ordem dos de~\cite{patruno2017}
-(abaixo de 1\,\% em bancada). As condições são diferentes: eles usam imagens reais com
-o alvo de frente e controlado, e nós imagens sintéticas com inclinações até 65°,
+(abaixo de 1\,\% em bancada). As condições são diferentes: nesse estudo foram usadas
+imagens reais com o alvo de frente e controlado; neste trabalho foram usadas imagens
+sintéticas com inclinações até 65°,
 \emph{blur} e oclusão. A diferença mais importante está no tempo: \cite{patruno2019}
 corre a 10--30\,FPS em C++ num Odroid, com imagens de 752$\times$480 e procura
-limitada à região do frame anterior; o nosso clássico, em Python, a 1280$\times$720 e
+limitada à região do frame anterior; o método clássico aqui implementado, em Python,
+a 1280$\times$720 e
 na imagem inteira, corre a 5\,FPS. O anel interior de~\cite{patruno2019} resolve
-também a fase final da aterragem, quando o H já não cabe na imagem, que o nosso alvo
-não cobre.
+também a fase final da aterragem, quando o H já não cabe na imagem, que o alvo
+utilizado neste trabalho não cobre.
 
 \textbf{Que método usar a bordo.} Para a aproximação, com o UAV longe e em movimento,
 o YOLO é a melhor opção, idealmente numa Jetson com GPU. Para a fase final, perto e
@@ -781,12 +1288,14 @@ numa região pequena da imagem. Em qualquer caso, a orientação deve vir do Vit
 % =========================================================
 \section{Conclusões e trabalho futuro}
 
-Construímos um \emph{pipeline} completo de estimação de pose a partir de um
+Foi construído um \emph{pipeline} completo de estimação de pose a partir de um
 heliponto H, com dois detetores e um módulo de pose comum. Com o mesmo PnP, o
 YOLO26n-Pose é muito mais robusto e tem maior alcance, e o detetor clássico é
-ligeiramente mais preciso na orientação quando deteta, sobretudo perto do alvo. A
-ambiguidade do alvo plano é a principal fonte de orientações erradas numa imagem
-isolada; em vídeo, o Viterbi resolve a maior parte dos casos.
+ligeiramente mais preciso na orientação quando deteta, sobretudo perto do alvo. O
+clássico escolhe em cada frame a binarização que dá o melhor H, o que melhora a
+deteção, mas não chega para os casos com \emph{blur}, oclusão ou H pequeno. A ambiguidade do alvo plano é a principal fonte de
+orientações erradas numa imagem isolada; em vídeo, o Viterbi resolve a maior parte
+dos casos.
 
 Trabalho futuro:
 \begin{itemize}
@@ -798,6 +1307,8 @@ Trabalho futuro:
           contorno, a nível sub-píxel. Num teste em 180 imagens, isto reduziu o erro
           mediano de posição de 1,03\,\% para 0,30\,\% e o de rotação de 0,80° para
           0,50°;
+    \item no clássico, testar primeiro a máscara vencedora do frame anterior, para
+          manter a seleção automática com o custo de uma só máscara;
     \item treinar o YOLO com inclinações até 55° e acrescentar um anel interior ao
           alvo para a fase final da aterragem.
 \end{itemize}
@@ -854,11 +1365,6 @@ A vision-based approach for unmanned aerial vehicle landing.
 \textit{Journal of Intelligent \& Robotic Systems}, v. 95, p. 645--664, 2019.
 DOI: \url{https://doi.org/10.1007/s10846-018-0933-2}.
 
-\bibitem{icao}
-INTERNATIONAL CIVIL AVIATION ORGANIZATION.
-\textit{Annex 14 to the Convention on International Civil Aviation -- Aerodromes,
-Volume II: Heliports}. Montreal: ICAO. % TODO: edição e ano
-
 \bibitem{yolopose}
 MAJI, D.; NAGORI, S.; MATHEW, M.; PODDAR, D.
 YOLO-Pose: enhancing YOLO for multi person pose estimation using object keypoint
@@ -897,21 +1403,24 @@ Disponível em: \url{https://github.com/chen-zhu/Camera-Calibration-OpenCV/blob/
 \appendix
 \section{Uso de IA generativa}
 
-\textbf{Declaração.} Usámos IA generativa no desenvolvimento do código e na
+\textbf{Declaração.} Foi utilizada IA generativa no desenvolvimento do código e na
 preparação deste relatório. Os scripts YOLO mais simples (treino e inferência)
 baseiam-se nos exemplos da documentação da Ultralytics. O restante código foi
-escrito com apoio de IA. Revimos, corremos e testámos todo o código, e as decisões
-de método (alvo, métricas, critérios de sucesso, escolha do modelo) foram nossas.
+escrito com apoio de IA. Todo o código foi revisto, executado e testado, e as decisões
+de método (alvo, métricas, critérios de sucesso, escolha do modelo) foram definidas
+pela equipa.
 
 \textbf{Ferramentas usadas.}
 \begin{itemize}
     \item Claude Code (Anthropic), modelo Claude Opus 5.5: organização e limpeza do
           repositório, convenções de pose, Viterbi, scripts de comparação e
           rascunho deste relatório.
+    \item Claude (Anthropic), modelo Claude Opus 5.5: poster, paleta de cores e
+          revisão visual deste relatório (diagramas e gráficos).
     \item XXXXXXXX % TODO: outras ferramentas (ex.: ChatGPT, GitHub Copilot), quem as usou e para quê
 \end{itemize}
 
-\textbf{Prompts.} Não registámos todos os prompts. Abaixo estão os principais de uma
+\textbf{Prompts.} Nem todos os prompts foram registados. Seguem-se os principais de uma
 das sessões de Claude Code, por ordem (o primeiro bloco da comparação está resumido,
 porque era longo).
 % TODO: acrescentar os prompts das outras sessões e ferramentas que ainda existam no histórico
@@ -961,6 +1470,10 @@ porque era longo).
           inclinação para se ver bem o referencial .''
     \item ``dado estes 5 ficheiros faz o relatório em latex como explicado no `regras
           e estrutura.md'\,''
+    \item ``consegues pegar neste relatorio que o claude fez e coloca visualmente mais
+          interessante, ou seja coloca mais graficos (como os pipelines para cada
+          modelo) e explica q no classico tbm o codigo era capaz de escolher a melhor
+          `mascara' (otsu...) dependendo das condições''
 \end{enumerate}
 }
 
@@ -982,7 +1495,8 @@ faz e porquê. A tabela seguinte liga cada ficheiro às funções principais.
   \texttt{threshold\_masks}: as três binarizações. \texttt{\_find\_rings},
   \texttt{\_find\_h\_contour}: anel e H por hierarquia de contornos e testes de
   forma. \texttt{\_fit\_homography}: \texttt{approxPolyDP}, 12 deslocamentos,
-  homografia, simetria e IoU. \\
+  homografia, simetria e IoU. \texttt{detect}: corre a análise nas três máscaras e
+  fica com a de maior IoU. \\
 \texttt{src/yolo/train\_yolo.py}, \texttt{predict\_yolo.py} &
   Treino e inferência com a API da Ultralytics (\texttt{YOLO(...).train},
   \texttt{.predict}). \\

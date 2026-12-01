@@ -27,7 +27,7 @@ import numpy as np
 
 # =============================== SETTINGS ====================================
 MODE = "generate"                 # "generate" = gera + verifica | "verify" = só verifica OUT_DIR
-OUT_DIR, SPLIT = Path(__file__).resolve().parent.parent / "dataset_v5", "train" # guardar no diretório anterior ao script
+OUT_DIR, SPLIT = Path(__file__).resolve().parent.parent / "dataset_v6", "train" # guardar no diretório anterior ao script
 N_IMAGES, SESSIONS, SEED = 7000, 35, 1
 BACKGROUNDS = Path(__file__).resolve().parent / "backgrounds"    # pasta com fotos (subpastas ok: relva/, asfalto/, interior/...), SEM helipad nem H
 BG_PHOTO_PROB = 0.8               # com fotos, fração de imagens que as usa

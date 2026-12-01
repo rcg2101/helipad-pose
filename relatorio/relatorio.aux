@@ -5,80 +5,104 @@
 \providecommand\HyField@AuxAddToFields[1]{}
 \providecommand\HyField@AuxAddToCoFields[2]{}
 \babel@aux{portuguese}{}
-\pgfsyspdfmark {pgfid1}{4661699}{49998395}
-\citation{icao}
+\pgfsyspdfmark {pgfid1}{4475220}{50184874}
 \citation{patruno2017}
 \citation{patruno2019}
 \citation{patruno2019}
 \@writefile{toc}{\contentsline {section}{\numberline {1}Introdução e motivação}{1}{section.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Trabalho relacionado}{1}{section.2}\protected@file@percent }
 \citation{yolopose}
 \citation{ultralytics}
-\citation{icao}
-\citation{patruno2019}
 \citation{opencv}
 \citation{ippe}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \emph  {Pipeline} do projeto. Os dois detetores têm a mesma interface e partilham o módulo de pose. As cores (azul = clássico, laranja = YOLO, verde = pose) são as mesmas em todos os diagramas e gráficos do relatório.}}{2}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:pipeline}{{1}{2}{\emph {Pipeline} do projeto. Os dois detetores têm a mesma interface e partilham o módulo de pose. As cores (azul = clássico, laranja = YOLO, verde = pose) são as mesmas em todos os diagramas e gráficos do relatório}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Trabalho relacionado}{2}{section.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {section}{\numberline {3}Fundamentos teóricos}{2}{section.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Modelo de câmara}{2}{subsection.3.1}\protected@file@percent }
 \newlabel{eq:pinhole}{{1}{2}{Modelo de câmara}{equation.1}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.2}O problema PnP e a ambiguidade do alvo plano}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Ambiguidade do alvo plano: as duas soluções do IPPE.}}{3}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:ambiguidade}{{2}{3}{Ambiguidade do alvo plano: as duas soluções do IPPE}{figure.caption.2}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.3}Referenciais e ângulos de Euler}{3}{subsection.3.3}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {3.4}Simetria do H e ordenação dos pontos}{3}{subsection.3.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.5}Enquadramento no processamento de imagem}{3}{subsection.3.5}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \emph  {Pipeline} do projeto. Os dois detetores têm a mesma interface e partilham o módulo de pose.}}{3}{figure.1}\protected@file@percent }
-\newlabel{fig:pipeline}{{1}{3}{\emph {Pipeline} do projeto. Os dois detetores têm a mesma interface e partilham o módulo de pose}{figure.1}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {4}Dataset}{3}{section.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Gerador sintético}{3}{subsection.4.1}\protected@file@percent }
-\citation{zhang}
-\citation{tabuleiro}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Gerador sintético}{4}{subsection.4.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Gerador sintético: cada imagem sai com os 12 vértices anotados (para o YOLO) e com a pose exata (para avaliar os dois métodos).}}{4}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:gerador}{{3}{4}{Gerador sintético: cada imagem sai com os 12 vértices anotados (para o YOLO) e com a pose exata (para avaliar os dois métodos)}{figure.caption.3}{}}
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Anotações e \emph  {ground truth}}{4}{subsection.4.2}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Divisão e aumento de dados}{4}{subsection.4.3}\protected@file@percent }
+\citation{zhang}
+\citation{tabuleiro}
 \@writefile{toc}{\contentsline {section}{\numberline {5}Calibração da câmara e modelo 3D}{5}{section.5}\protected@file@percent }
 \newlabel{sec:calib}{{5}{5}{Calibração da câmara e modelo 3D}{section.5}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$ ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para dentro do papel).}}{5}{figure.2}\protected@file@percent }
-\newlabel{fig:modelo}{{2}{5}{Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$ ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para dentro do papel)}{figure.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$ ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para dentro do papel).}}{5}{figure.caption.4}\protected@file@percent }
+\newlabel{fig:modelo}{{4}{5}{Modelo do alvo: H com $4x \times 5x$ e anel entre os raios $4x$ e $5x$ ($x = 16{,}5$\,mm). Vértices numerados como nas anotações e eixos N, E (D para dentro do papel)}{figure.caption.4}{}}
 \@writefile{toc}{\contentsline {section}{\numberline {6}Método 1: visão clássica + PnP}{5}{section.6}\protected@file@percent }
 \citation{ultralytics}
-\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Fases do detetor clássico numa imagem sintética: original, cinzentos com filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara), contornos (anel a verde, H a vermelho), máscara do H e vértices finais.}}{6}{figure.3}\protected@file@percent }
-\newlabel{fig:classico}{{3}{6}{Fases do detetor clássico numa imagem sintética: original, cinzentos com filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara), contornos (anel a verde, H a vermelho), máscara do H e vértices finais}{figure.3}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {7}Método 2: YOLO-Pose + PnP}{7}{section.7}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Treino do modelo escolhido (\texttt  {y26n-2-db-3}).}}{7}{table.1}\protected@file@percent }
-\newlabel{tab:treino}{{1}{7}{Treino do modelo escolhido (\texttt {y26n-2-db-3})}{table.1}{}}
-\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Curvas de treino do \texttt  {y26n-2-db-3}: perdas de treino e de validação (caixa, pose, objetividade dos \emph  {keypoints}, classe) e métricas de validação (precisão, \emph  {recall} e mAP da caixa B e dos \emph  {keypoints} P).}}{7}{figure.4}\protected@file@percent }
-\newlabel{fig:treino}{{4}{7}{Curvas de treino do \texttt {y26n-2-db-3}: perdas de treino e de validação (caixa, pose, objetividade dos \emph {keypoints}, classe) e métricas de validação (precisão, \emph {recall} e mAP da caixa B e dos \emph {keypoints} P)}{figure.4}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {8}Módulo de estimação de pose}{8}{section.8}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {9}Resultados e avaliação}{8}{section.9}\protected@file@percent }
-\newlabel{sec:resultados}{{9}{8}{Resultados e avaliação}{section.9}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Métricas}{8}{subsection.9.1}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Precisão da pose (métrica 1)}{9}{subsection.9.2}\protected@file@percent }
-\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose.}}{9}{table.2}\protected@file@percent }
-\newlabel{tab:dataset}{{2}{9}{Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose}{table.2}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Distância máxima (métrica 2)}{9}{subsection.9.3}\protected@file@percent }
-\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Percentagem de imagens detetadas, com posição certa e com pose correta, em função da distância (imagens limpas), do comprimento do \emph  {motion blur} e do número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma controlada).}}{10}{figure.5}\protected@file@percent }
-\newlabel{fig:comparacao}{{5}{10}{Percentagem de imagens detetadas, com posição certa e com pose correta, em função da distância (imagens limpas), do comprimento do \emph {motion blur} e do número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma controlada)}{figure.5}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Robustez a oclusão e \emph  {blur} (métrica 3)}{10}{subsection.9.4}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.5}FPS, recursos e latência (métricas 4 a 6)}{10}{subsection.9.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Seleção automática da máscara}{6}{subsection.6.1}\protected@file@percent }
+\newlabel{sec:selecao}{{6.1}{6}{Seleção automática da máscara}{subsection.6.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Método 2: YOLO-Pose + PnP}{6}{section.7}\protected@file@percent }
+\newlabel{fig:classico_geral}{{5a}{7}{Visão geral: três binarizações concorrentes e escolha automática pela IoU}{figure.caption.5}{}}
+\newlabel{sub@fig:classico_geral}{{a}{7}{Visão geral: três binarizações concorrentes e escolha automática pela IoU}{figure.caption.5}{}}
+\newlabel{fig:classico_mascara}{{5b}{7}{Análise de uma máscara (repetida para cada uma das três)}{figure.caption.5}{}}
+\newlabel{sub@fig:classico_mascara}{{b}{7}{Análise de uma máscara (repetida para cada uma das três)}{figure.caption.5}{}}
+\newlabel{fig:classico}{{5c}{7}{Fases do detetor clássico numa imagem sintética: original, cinzentos com filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara), contornos (anel a verde, H a vermelho), máscara do H e vértices finais}{figure.caption.5}{}}
+\newlabel{sub@fig:classico}{{c}{7}{Fases do detetor clássico numa imagem sintética: original, cinzentos com filtro, máscaras (Otsu, adaptativa fina e larga, para tinta escura e clara), contornos (anel a verde, H a vermelho), máscara do H e vértices finais}{figure.caption.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces Detetor clássico.}}{7}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:classico_pipeline}{{5}{7}{Detetor clássico}{figure.caption.5}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces As três máscaras do detetor clássico e as condições em que cada uma tende a ser escolhida (comportamento esperado pelo princípio de cada método).}}{8}{table.caption.6}\protected@file@percent }
+\newlabel{tab:mascaras}{{1}{8}{As três máscaras do detetor clássico e as condições em que cada uma tende a ser escolhida (comportamento esperado pelo princípio de cada método)}{table.caption.6}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces \emph  {Pipeline} do método neuronal.}}{8}{figure.caption.7}\protected@file@percent }
+\newlabel{fig:yolo_pipeline}{{6}{8}{\emph {Pipeline} do método neuronal}{figure.caption.7}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Treino do modelo escolhido (\texttt  {y26n-2-db-3}).}}{8}{table.caption.8}\protected@file@percent }
+\newlabel{tab:treino}{{2}{8}{Treino do modelo escolhido (\texttt {y26n-2-db-3})}{table.caption.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Curvas de treino do \texttt  {y26n-2-db-3}: perdas de treino e de validação (caixa, pose, objetividade dos \emph  {keypoints}, classe) e métricas de validação (precisão, \emph  {recall} e mAP da caixa B e dos \emph  {keypoints} P).}}{9}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:treino}{{7}{9}{Curvas de treino do \texttt {y26n-2-db-3}: perdas de treino e de validação (caixa, pose, objetividade dos \emph {keypoints}, classe) e métricas de validação (precisão, \emph {recall} e mAP da caixa B e dos \emph {keypoints} P)}{figure.caption.9}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Módulo de estimação de pose}{10}{section.8}\protected@file@percent }
+\newlabel{sec:pose}{{8}{10}{Módulo de estimação de pose}{section.8}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Módulo de estimação de pose, comum aos dois detetores.}}{10}{figure.caption.10}\protected@file@percent }
+\newlabel{fig:pose_pipeline}{{8}{10}{Módulo de estimação de pose, comum aos dois detetores}{figure.caption.10}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {9}Resultados e avaliação}{11}{section.9}\protected@file@percent }
+\newlabel{sec:resultados}{{9}{11}{Resultados e avaliação}{section.9}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.1}Métricas}{11}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.2}Precisão da pose (métrica 1)}{11}{subsection.9.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Classificação das poses no teste sintético (imagens isoladas, sem Viterbi). A faixa amarela do YOLO é, em grande parte, a ambiguidade do IPPE (Figura~\ref {fig:ambiguidade}).}}{11}{figure.caption.11}\protected@file@percent }
+\newlabel{fig:classes}{{9}{11}{Classificação das poses no teste sintético (imagens isoladas, sem Viterbi). A faixa amarela do YOLO é, em grande parte, a ambiguidade do IPPE (Figura~\ref {fig:ambiguidade})}{figure.caption.11}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.3}Alcance de deteção (métrica 2)}{11}{subsection.9.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose.}}{12}{table.caption.12}\protected@file@percent }
+\newlabel{tab:dataset}{{3}{12}{Resultados no teste sintético (1002 imagens com H, 137 sem H). Erros medianos e percentil 95 nas 523 imagens em que ambos os detetores dão pose}{table.caption.12}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {10}{\ignorespaces Alcance de cada método: até onde deteta (claro) e até onde acerta a posição (escuro) em pelo menos 90\,\% das imagens limpas.}}{12}{figure.caption.13}\protected@file@percent }
+\newlabel{fig:alcance}{{10}{12}{Alcance de cada método: até onde deteta (claro) e até onde acerta a posição (escuro) em pelo menos 90\,\% das imagens limpas}{figure.caption.13}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {11}{\ignorespaces Percentagem de imagens detetadas, com posição certa e com pose correta, em função da distância (imagens limpas), do comprimento do \emph  {motion blur} e do número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma controlada).}}{13}{figure.caption.14}\protected@file@percent }
+\newlabel{fig:comparacao}{{11}{13}{Percentagem de imagens detetadas, com posição certa e com pose correta, em função da distância (imagens limpas), do comprimento do \emph {motion blur} e do número de vértices tapados (272 imagens limpas até 2,5\,m, perturbadas de forma controlada)}{figure.caption.14}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.4}Robustez a oclusão e \emph  {blur} (métrica 3)}{13}{subsection.9.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.5}FPS, recursos e latência (métricas 4 a 6)}{13}{subsection.9.5}\protected@file@percent }
+\newlabel{sec:video}{{9.5}{13}{FPS, recursos e latência (métricas 4 a 6)}{subsection.9.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {12}{\ignorespaces Desempenho em vídeo 1280$\times $720 (1140 frames). O YOLO é mais rápido e tem latência mais estável; o clássico com três máscaras é o mais lento e o mais irregular.}}{14}{figure.caption.15}\protected@file@percent }
+\newlabel{fig:fps}{{12}{14}{Desempenho em vídeo 1280$\times $720 (1140 frames). O YOLO é mais rápido e tem latência mais estável; o clássico com três máscaras é o mais lento e o mais irregular}{figure.caption.15}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Desempenho em vídeo (1140 frames, 1280$\times $720). A latência é deteção + PnP + Viterbi por frame; o FPS inclui a leitura do vídeo.}}{14}{table.caption.16}\protected@file@percent }
+\newlabel{tab:video}{{4}{14}{Desempenho em vídeo (1140 frames, 1280$\times $720). A latência é deteção + PnP + Viterbi por frame; o FPS inclui a leitura do vídeo}{table.caption.16}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {9.6}Exemplos qualitativos}{14}{subsection.9.6}\protected@file@percent }
 \citation{patruno2017}
 \citation{patruno2019}
 \citation{patruno2019}
-\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Desempenho em vídeo (1140 frames, 1280$\times $720). A latência é deteção + PnP + Viterbi por frame; o FPS inclui a leitura do vídeo.}}{11}{table.3}\protected@file@percent }
-\newlabel{tab:video}{{3}{11}{Desempenho em vídeo (1140 frames, 1280$\times $720). A latência é deteção + PnP + Viterbi por frame; o FPS inclui a leitura do vídeo}{table.3}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {9.6}Exemplos qualitativos}{11}{subsection.9.6}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {10}Discussão}{11}{section.10}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}Limitações}{12}{subsection.10.1}\protected@file@percent }
-\newlabel{sec:limitacoes}{{10.1}{12}{Limitações}{subsection.10.1}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusões e trabalho futuro}{12}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Discussão}{15}{section.10}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Resumo da comparação. Em cada critério, \textcolor {corOk}{$\bullet $} indica o método melhor e \textcolor {corErro}{$\bullet $} o pior; \textcolor {corParcial}{$\bullet $} nos dois indica resultados semelhantes.}}{15}{table.caption.17}\protected@file@percent }
+\newlabel{tab:resumo}{{5}{15}{Resumo da comparação. Em cada critério, \textcolor {corOk}{$\bullet $} indica o método melhor e \textcolor {corErro}{$\bullet $} o pior; \textcolor {corParcial}{$\bullet $} nos dois indica resultados semelhantes}{table.caption.17}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}Limitações}{16}{subsection.10.1}\protected@file@percent }
+\newlabel{sec:limitacoes}{{10.1}{16}{Limitações}{subsection.10.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Conclusões e trabalho futuro}{16}{section.11}\protected@file@percent }
 \bibcite{patruno2017}{1}
 \bibcite{patruno2019}{2}
-\bibcite{icao}{3}
-\bibcite{yolopose}{4}
-\bibcite{ultralytics}{5}
-\bibcite{zhang}{6}
-\bibcite{ippe}{7}
-\bibcite{opencv}{8}
-\@writefile{toc}{\contentsline {section}{\numberline {12}Recursos do projeto}{13}{section.12}\protected@file@percent }
-\newlabel{sec:recursos}{{12}{13}{Recursos do projeto}{section.12}{}}
-\@writefile{toc}{\contentsline {section}{\numberline {13}Divisão de trabalho}{13}{section.13}\protected@file@percent }
-\bibcite{tabuleiro}{9}
-\@writefile{toc}{\contentsline {section}{\numberline {A}Uso de IA generativa}{15}{appendix.A}\protected@file@percent }
-\gdef \@abspage@last{17}
+\bibcite{yolopose}{3}
+\bibcite{ultralytics}{4}
+\bibcite{zhang}{5}
+\bibcite{ippe}{6}
+\bibcite{opencv}{7}
+\bibcite{tabuleiro}{8}
+\@writefile{toc}{\contentsline {section}{\numberline {12}Recursos do projeto}{17}{section.12}\protected@file@percent }
+\newlabel{sec:recursos}{{12}{17}{Recursos do projeto}{section.12}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {13}Divisão de trabalho}{17}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {A}Uso de IA generativa}{18}{appendix.A}\protected@file@percent }
+\gdef \@abspage@last{20}

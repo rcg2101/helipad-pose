@@ -49,8 +49,8 @@ fluxo e podem já não funcionar.
 | Ficheiro | Papel |
 |---|---|
 | `README.md` | Visão geral e estrutura do projeto. |
-| `INITIAL_SETUP.md` | Como instalar o ambiente, clonar o repositório e trabalhar com branches e PRs. Lê-o quando entrares no projeto. |
-| `environment.yml` | Define o ambiente conda `helipad`. Para o criar: `conda env create -f environment.yml`. Se acrescentares uma biblioteca, junta-a aqui. |
+| `INITIAL_SETUP.md` | Como instalar o ambiente, clonar o repositório e trabalhar com branches e PRs. |
+| `environment.yml` | Define o ambiente conda `helipad`. Para o criar: `conda env create -f environment.yml`. Quem acrescentar uma biblioteca adiciona-a aqui! |
 | `.gitignore` | Deixa de fora as imagens e labels dos datasets (exceto os `data.yaml`), `src/yolo/runs/*` (exceto `train/`) e caches de Python e Jupyter. |
 | `.vscode/settings.json` | Diz ao VS Code para usar o conda como gestor de ambientes e de pacotes. |
 
@@ -61,7 +61,7 @@ conda env create -f environment.yml
 conda activate helipad
 ```
 
-Corre todos os scripts **a partir da raiz do projeto**, por exemplo
+Correr todos os scripts **a partir da raiz do projeto**, por exemplo
 `python src/pnp/pose_webcam.py`. Os caminhos internos são calculados a partir
 de cada script, por isso também funcionam com o botão Run do IDE.
 
