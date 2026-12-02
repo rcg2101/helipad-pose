@@ -32,6 +32,7 @@ if guardar_imagens:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
+# Os 12 vértices do H no modelo, pela ordem das anotações do YOLO
 H_POINTS = np.array(
     [
         [-2, -2.5], [-1, -2.5], [-1, -0.5], [1, -0.5],
@@ -43,6 +44,7 @@ H_POINTS = np.array(
 
 
 def _adaptive_wide_mask(gray):
+    # Janela ímpar de ~1/6 do lado menor; limiar local = média - 7
     max_block = min(gray.shape)
     if max_block % 2 == 0:
         max_block -= 1
@@ -64,11 +66,13 @@ def _adaptive_wide_mask(gray):
 
 
 def _polygon_area(points):
+    # Fórmula do laço (shoelace); o sinal dá o sentido de percurso
     x, y = points[:, 0], points[:, 1]
     return float(np.sum(x * np.roll(y, -1) - y * np.roll(x, -1)) / 2)
 
 
 def _project_points(homography, points):
+    # Projeta pontos 2D com H (coordenadas homogéneas e divisão por w)
     homogeneous = np.column_stack((points, np.ones(len(points))))
     projected = homogeneous @ homography.T
     return projected[:, :2] / projected[:, 2:3]
@@ -81,14 +85,17 @@ def _fit_contour(contour, mask):
 
     model_area = _polygon_area(H_POINTS)
     best = None
+    # Simplifica o contorno com tolerâncias crescentes até dar exatamente 12 vértices
     for epsilon in np.linspace(0.008, 0.05, 12) * perimeter:
         polygon = cv2.approxPolyDP(contour, float(epsilon), True).reshape(-1, 2)
         if len(polygon) != len(H_POINTS):
             continue
         polygon = polygon.astype(np.float64)
+        # Mesmo sentido de percurso que o modelo
         if model_area * _polygon_area(polygon) < 0:
             polygon = polygon[::-1]
 
+        # Não se sabe qual é o vértice 0: testa as 12 rotações e ajusta uma homografia
         for shift in range(len(polygon)):
             image_points = np.roll(polygon, shift, axis=0)
             homography, _ = cv2.findHomography(H_POINTS, image_points, 0)
@@ -102,6 +109,7 @@ def _fit_contour(contour, mask):
                 np.sqrt(np.mean(np.sum((points - image_points) ** 2, axis=1)))
             )
 
+            # Simetria de 180°: se o topo do H aponta para baixo, roda o modelo 180°
             top = points[[0, 1, 4, 5]].mean(axis=0)
             bottom = points[[6, 7, 10, 11]].mean(axis=0)
             direction = top - bottom
@@ -112,6 +120,7 @@ def _fit_contour(contour, mask):
                 if not np.isfinite(points).all():
                     continue
 
+            # IoU entre o H projetado e a máscara do contorno
             predicted_mask = np.zeros_like(mask)
             cv2.fillPoly(predicted_mask, [np.round(points).astype(np.int32)], 255)
             intersection = cv2.countNonZero(cv2.bitwise_and(predicted_mask, mask))
@@ -122,6 +131,7 @@ def _fit_contour(contour, mask):
             bottom = points[[6, 7, 10, 11]].mean(axis=0)
             direction = top - bottom
             up_angle = abs(math.degrees(math.atan2(direction[0], -direction[1])))
+            # Melhor = menor erro de reprojeção; em empate, o mais "direito"
             score = (error, up_angle)
             if best is None or score < best["score"]:
                 best = {"points": points, "iou": iou, "score": score}
@@ -132,6 +142,7 @@ def _detect_h(contours, hierarchy, mask):
     if hierarchy is None:
         return None
 
+    # Candidatos: contornos exteriores grandes com solidez (área / invólucro) de H
     candidates = []
     for index, links in enumerate(hierarchy):
         contour = contours[index]
@@ -143,12 +154,14 @@ def _detect_h(contours, hierarchy, mask):
         if hull_area <= 0 or not 0.45 <= area / hull_area <= 0.78:
             continue
 
+        # Ajusta o modelo do H ao contorno preenchido
         h_mask = np.zeros_like(mask)
         cv2.drawContours(h_mask, [contour], -1, 255, cv2.FILLED)
         fit = _fit_contour(contour, h_mask)
         if fit is not None:
             candidates.append(fit)
 
+    # Fica com o de maior IoU, se passar o limiar
     if not candidates:
         return None
     best = max(candidates, key=lambda fit: fit["iou"])
@@ -228,6 +241,7 @@ fit = _detect_h(
     hierarchy[0] if hierarchy is not None else None,
     clean_mask,
 )
+# Desenha o contorno ajustado e os 12 vértices numerados
 detection_image = image.copy()
 if fit is not None:
     points = fit["points"]

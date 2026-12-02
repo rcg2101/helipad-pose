@@ -58,6 +58,7 @@ def ler_label(path, iw, ih):
 
 
 def desenhar(nome, pts, vis, out, gt, K, dist, iw, ih, destino):
+    """Imagem de debug: keypoints anotados, eixos NED do PnP e texto PnP vs anotação."""
     img_path = next((DATASET / "images" / SPLIT).glob(f"{nome}.*"), None)
     img = cv.imread(str(img_path)) if img_path else None
     if img is None:
@@ -80,6 +81,7 @@ def desenhar(nome, pts, vis, out, gt, K, dist, iw, ih, destino):
 
 
 def resumo(nome, x, unidade):
+    # Uma linha com mediana, p95 e máximo (ignora NaN)
     x = np.asarray(x, float)
     x = x[np.isfinite(x)]
     if len(x) == 0:
@@ -99,6 +101,7 @@ def main():
     print(f"dataset: {DATASET} [{SPLIT}]  |  {len(labels)} labels  |  K de {origem_K}"
           f"  |  poses anotadas: {'sim' if tem_poses else 'não'}")
 
+    # PnP sobre os keypoints anotados de cada label e comparação com a pose real (se houver)
     linhas = []
     for lp in labels:
         pts, vis = ler_label(lp, iw, ih)
@@ -123,6 +126,7 @@ def main():
 
     print(f"PnP com sucesso em {len(linhas)} imagens (>= {MIN_PONTOS} keypoints anotados)\n")
     resumo("reprojeção", [r["reproj"] for r in linhas], "px")
+    # Erros só nas não ambíguas; as ambíguas (IPPE escolheu a outra solução) listam-se à parte
     com_gt = [r for r in linhas if r["gt"] is not None]
     if com_gt:
         amb = [r for r in com_gt if r["e_rot"] > AMBIGUA_DEG]
@@ -141,6 +145,7 @@ def main():
                 print(f"    {r['nome']}: erro rotação {r['e_rot']:.1f}°, distância {r['dist']:.2f} m,"
                       f" reproj {r['reproj']:.3f} px, alt. {r['out']['alt_reproj_px']:.3f} px")
 
+    # Guarda as N_DEBUG piores (maior erro de rotação, depois reprojeção)
     if N_DEBUG:
         destino = BASE / "out" / f"{DATASET.name}_{SPLIT}"
         destino.mkdir(parents=True, exist_ok=True)

@@ -57,6 +57,7 @@ DEFAULT_OUTPUT = CLASSICAL_DIR / "classical_out"
 
 
 def _odd(value):
+    # Arredonda para o ímpar seguinte (o adaptiveThreshold exige janela ímpar)
     value = int(round(value))
     return value if value % 2 else value + 1
 
@@ -67,6 +68,7 @@ def threshold_masks(gray, only=None):
     if only is not None and only not in valid_names:
         raise ValueError(f"Máscara desconhecida: {only}")
 
+    # A janela adaptativa não pode passar do lado menor da imagem
     height, width = gray.shape
     max_block = min(height, width)
     if max_block % 2 == 0:
@@ -74,6 +76,7 @@ def threshold_masks(gray, only=None):
     if max_block < 3:
         raise ValueError("A imagem tem de ter pelo menos 3 px em cada dimensão.")
 
+    # Janelas proporcionais à imagem: fina ~1/24 e larga ~1/6 do lado menor
     block_sizes = {
         "Adaptativa fina": min(max_block, max(15, _odd(max_block / 24))),
         "Adaptativa larga": min(max_block, max(31, _odd(max_block / 6))),
@@ -81,12 +84,14 @@ def threshold_masks(gray, only=None):
     if block_sizes["Adaptativa fina"] == block_sizes["Adaptativa larga"]:
         block_sizes["Adaptativa larga"] = max_block
 
+    # Otsu: um limiar global; o INV põe a tinta escura a branco
     if only is None or only == "Otsu":
         _, otsu = cv2.threshold(
             gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU
         )
         yield "Otsu", otsu
 
+    # Adaptativas: limiar local = média da janela - C (aguenta sombras e brilho desigual)
     for name, block_size in block_sizes.items():
         if only is not None and name != only:
             continue
@@ -102,6 +107,8 @@ def threshold_masks(gray, only=None):
 
 
 def _ellipse_residual(contour, ellipse):
+    # Erro médio do contorno à elipse: passa os pontos para os eixos da elipse
+    # e mede quanto o raio normalizado se afasta de 1
     (cx, cy), (width, height), angle = ellipse
     a, b = max(width, 1e-6) / 2, max(height, 1e-6) / 2
     angle = math.radians(angle)
@@ -117,6 +124,8 @@ def _find_rings(contours, hierarchy, min_ring_px):
     if hierarchy is None:
         return []
 
+    # Anel = contorno exterior (sem pai) com pelo menos um furo
+    # hierarchy[i] = [seguinte, anterior, primeiro filho, pai]
     rings = []
     for outer_index, links in enumerate(hierarchy):
         first_child = int(links[2])
@@ -124,6 +133,7 @@ def _find_rings(contours, hierarchy, min_ring_px):
         if links[3] != -1 or first_child == -1 or len(outer) < 20:
             continue
 
+        # Percorre os filhos (furos); o bordo interior do anel é o maior
         holes = []
         child_index = first_child
         while child_index != -1:
@@ -137,6 +147,7 @@ def _find_rings(contours, hierarchy, min_ring_px):
         if len(inner) < 20:
             continue
 
+        # Ajusta elipses aos dois bordos e rejeita anéis pequenos ou muito achatados
         outer_ellipse = cv2.fitEllipse(outer)
         inner_ellipse = cv2.fitEllipse(inner)
         outer_axes = np.asarray(outer_ellipse[1], dtype=float)
@@ -148,9 +159,11 @@ def _find_rings(contours, hierarchy, min_ring_px):
         if min(outer_axes) / max(outer_axes) < 0.25:
             continue
 
+        # Espessura do anel: área interior / exterior dentro do esperado
         ratio = inner_area / outer_area
         if not 0.50 <= ratio <= 0.78:
             continue
+        # Os bordos têm de ser mesmo elipses (tolerância maior para anéis pequenos)
         residual_limit = 0.04 + 0.7 / max(min(inner_axes) / 2, 1)
         if max(
             _ellipse_residual(outer, outer_ellipse),
@@ -158,6 +171,7 @@ def _find_rings(contours, hierarchy, min_ring_px):
         ) > residual_limit:
             continue
 
+        # ... e concêntricas
         outer_center = np.asarray(outer_ellipse[0])
         inner_center = np.asarray(inner_ellipse[0])
         if np.linalg.norm(outer_center - inner_center) / max(max(outer_axes) / 2, 1) > 0.12:
@@ -175,6 +189,7 @@ def _find_rings(contours, hierarchy, min_ring_px):
 
 
 def _inside_ellipse(point, ellipse):
+    # Distância normalizada ao centro, ao quadrado (< 1 = dentro da elipse)
     (cx, cy), (width, height), angle = ellipse
     angle = math.radians(angle)
     cos_a, sin_a = math.cos(angle), math.sin(angle)
@@ -189,6 +204,7 @@ def _find_h_contour(contours, hierarchy, ring, min_h_area):
     inner_area = math.pi * width * height / 4
     candidates = []
 
+    # Procura o H: contorno exterior com área entre 8% e 45% do interior do anel
     for index, links in enumerate(hierarchy):
         contour = contours[index]
         area = cv2.contourArea(contour)
@@ -197,6 +213,7 @@ def _find_h_contour(contours, hierarchy, ring, min_h_area):
         if not max(min_h_area, 0.08 * inner_area) <= area <= 0.45 * inner_area:
             continue
 
+        # O centróide tem de estar perto do centro do anel
         moments = cv2.moments(contour)
         if moments["m00"] <= 0:
             continue
@@ -207,6 +224,7 @@ def _find_h_contour(contours, hierarchy, ring, min_h_area):
         if _inside_ellipse(center, ring["ellipse"]) > 0.25:
             continue
 
+        # Solidez (área / invólucro convexo) típica de um H: nem cheio nem fino
         hull_area = cv2.contourArea(cv2.convexHull(contour))
         if hull_area <= 0 or not 0.45 <= area / hull_area <= 0.78:
             continue
@@ -216,6 +234,7 @@ def _find_h_contour(contours, hierarchy, ring, min_h_area):
 
 
 def _find_h_without_ring(contours, hierarchy, mask, min_h_area):
+    # Sem anel: testa cada contorno com solidez de H e fica com o de maior IoU
     candidates = []
     for index, links in enumerate(hierarchy):
         contour = contours[index]
@@ -235,6 +254,7 @@ def _find_h_without_ring(contours, hierarchy, mask, min_h_area):
 
 
 def _apply_homography(homography, points):
+    # Projeta pontos 2D com H (coordenadas homogéneas e divisão por w)
     points = np.asarray(points, dtype=np.float64)
     homogeneous = np.column_stack((points, np.ones(len(points))))
     projected = homogeneous @ homography.T
@@ -242,6 +262,7 @@ def _apply_homography(homography, points):
 
 
 def _polygon_area(points):
+    # Fórmula do laço (shoelace); o sinal dá o sentido de percurso
     x, y = points[:, 0], points[:, 1]
     return float(np.sum(x * np.roll(y, -1) - y * np.roll(x, -1)) / 2)
 
@@ -254,14 +275,17 @@ def _fit_homography(contour, mask):
     model_area = _polygon_area(H_POINTS)
     height, width = mask.shape
     best = None
+    # Simplifica o contorno com tolerâncias crescentes até dar exatamente 12 vértices
     for epsilon in np.linspace(0.008, 0.05, 12) * perimeter:
         polygon = cv2.approxPolyDP(contour, float(epsilon), True).reshape(-1, 2)
         if len(polygon) != len(H_POINTS):
             continue
         polygon = polygon.astype(np.float64)
+        # Mesmo sentido de percurso que o modelo
         if model_area * _polygon_area(polygon) < 0:
             polygon = polygon[::-1]
 
+        # Não se sabe qual é o vértice 0: testa as 12 rotações da lista
         for shift in range(len(polygon)):
             image_points = np.roll(polygon, shift, axis=0)
             homography, _ = cv2.findHomography(H_POINTS, image_points, 0)
@@ -274,6 +298,7 @@ def _fit_homography(contour, mask):
             if best is not None and error > best["error"] + 0.25:
                 continue
 
+            # Simetria de 180°: se o topo do H aponta para baixo, roda o modelo 180°
             top = projected[[0, 1, 4, 5]].mean(axis=0)
             bottom = projected[[6, 7, 10, 11]].mean(axis=0)
             direction = top - bottom
@@ -282,6 +307,7 @@ def _fit_homography(contour, mask):
                 homography = homography @ np.diag([-1.0, -1.0, 1.0])
                 projected = _apply_homography(homography, H_POINTS)
 
+            # IoU entre o H projetado e a máscara segmentada
             predicted_mask = np.zeros_like(mask)
             cv2.fillPoly(
                 predicted_mask,
@@ -298,6 +324,7 @@ def _fit_homography(contour, mask):
             direction = top - bottom
             up_angle = abs(math.degrees(math.atan2(direction[0], -direction[1])))
 
+            # Melhor = menor erro de reprojeção; em empate, o mais "direito"
             score = (error, up_angle)
             if best is None or score < best["score"]:
                 best = {
@@ -308,6 +335,7 @@ def _fit_homography(contour, mask):
                     "score": score,
                 }
 
+    # Descarta ajustes degenerados (pontos muito fora da imagem)
     if best is None:
         return None
     best["iou"] = float(best["iou"])
@@ -322,6 +350,7 @@ def _fit_homography(contour, mask):
 
 
 def _analyse_mask(mask, min_ring_px, min_h_area):
+    # RETR_CCOMP: hierarquia de 2 níveis (contornos exteriores e os seus furos)
     contours, raw_hierarchy = cv2.findContours(
         mask.copy(), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE
     )
@@ -337,6 +366,7 @@ def _analyse_mask(mask, min_ring_px, min_h_area):
     if hierarchy is None:
         return result
 
+    # 1.º tenta o H dentro de cada anel encontrado
     result["rings"] = _find_rings(contours, hierarchy, min_ring_px)
     candidates = []
     for ring in result["rings"]:
@@ -350,6 +380,7 @@ def _analyse_mask(mask, min_ring_px, min_h_area):
         if fit is not None:
             candidates.append((fit["iou"], h_index, h_mask, fit))
 
+    # 2.º se falhar (anel cortado ou ausente), procura o H isolado
     if not candidates:
         fallback = _find_h_without_ring(
             contours, hierarchy, mask, min_h_area
@@ -364,6 +395,7 @@ def _analyse_mask(mask, min_ring_px, min_h_area):
 
 
 def _draw_keypoints(image, points):
+    # Círculo verde e número de cada vértice
     for index, (x, y) in enumerate(points):
         center = (int(round(x)), int(round(y)))
         cv2.circle(image, center, 4, (0, 255, 0), -1, cv2.LINE_AA)
@@ -384,6 +416,7 @@ def detect(frame, blur=1.0, min_ring_px=24, min_h_area=60, min_iou=0.75):
     if blur > 0:
         gray = cv2.GaussianBlur(gray, (0, 0), blur)
 
+    # Analisa cada máscara e fica com a que deu o ajuste de maior IoU
     masks = list(threshold_masks(gray))
     analyses = [
         (name, mask, _analyse_mask(mask, min_ring_px, min_h_area))
@@ -397,6 +430,7 @@ def detect(frame, blur=1.0, min_ring_px=24, min_h_area=60, min_iou=0.75):
     fit = details["fit"]
     found = fit is not None and fit["iou"] >= min_iou
 
+    # Vista dos contornos: exteriores a laranja, furos a amarelo, anéis a verde, H a vermelho
     contour_view = frame.copy()
     for index, contour in enumerate(details["contours"]):
         color = (255, 140, 0)
@@ -415,6 +449,7 @@ def detect(frame, blur=1.0, min_ring_px=24, min_h_area=60, min_iou=0.75):
     if details["h_contour"] is not None:
         cv2.drawContours(contour_view, [details["h_contour"]], -1, (0, 0, 255), 2)
 
+    # Imagem final: contorno ajustado, 12 vértices e texto com o IoU
     result = frame.copy()
     if found:
         cv2.polylines(
@@ -434,6 +469,7 @@ def detect(frame, blur=1.0, min_ring_px=24, min_h_area=60, min_iou=0.75):
         color = (0, 165, 255)
     cv2.putText(result, message, (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.65, color, 2)
 
+    # Fases intermédias, pela ordem em que aparecem no mosaico
     views = [
         ("Original", frame),
         ("Cinza + blur", gray),
@@ -467,6 +503,7 @@ def _screen_size():
 
 
 def _make_mosaic(views, tile_width=400, columns=3):
+    # Reduz os mosaicos para caberem no ecrã (proporção 0.62)
     screen_width, screen_height = _screen_size()
     rows = math.ceil(len(views) / columns)
     tile_width = min(
@@ -475,6 +512,7 @@ def _make_mosaic(views, tile_width=400, columns=3):
         max(1, int((screen_height - 100) / (rows * 0.62))),
     )
     tile_height = int(tile_width * 0.62)
+    # Cada fase é redimensionada e centrada num quadro cinzento com título
     tiles = []
     for index, (name, image) in enumerate(views, 1):
         image = _to_bgr(image)
@@ -493,6 +531,7 @@ def _make_mosaic(views, tile_width=400, columns=3):
         cv2.putText(tile, title, (8, 22), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
         tiles.append(tile)
 
+    # Completa a última linha com quadros vazios e junta tudo numa grelha
     while len(tiles) % columns:
         tiles.append(np.full_like(tiles[0], 28))
     rows = [
@@ -503,6 +542,7 @@ def _make_mosaic(views, tile_width=400, columns=3):
 
 
 def _display(views, selected):
+    # 0 = mosaico; n = só a fase n, com título
     if selected == 0:
         return _make_mosaic(views)
     index = min(selected - 1, len(views) - 1)
@@ -520,6 +560,7 @@ def _display(views, selected):
 
 
 def _draw_method_percentages(image, counts, total):
+    # Caixa no canto inferior direito com a % de frames resolvidos por cada máscara
     labels = ("Otsu", "Adaptativa fina", "Adaptativa larga", "Sem detecao")
     font = cv2.FONT_HERSHEY_SIMPLEX
     scale = 0.48
@@ -532,6 +573,7 @@ def _draw_method_percentages(image, counts, total):
         cv2.getTextSize(text, font, scale, thickness)[0]
         for text in texts
     ]
+    # Tamanho da caixa a partir do texto mais largo
     padding = 8
     line_height = max(height for _, height in text_sizes) + 8
     box_width = max(width for width, _ in text_sizes) + 2 * padding
@@ -561,6 +603,7 @@ def _draw_method_percentages(image, counts, total):
 
 
 def _image_files(paths):
+    # Aceita ficheiros soltos ou pastas (todas as imagens lá dentro, ordenadas)
     files = []
     for item in paths:
         path = Path(item)
@@ -577,6 +620,7 @@ def _image_files(paths):
 
 
 def _read_image(path):
+    # fromfile + imdecode em vez de imread: funciona com acentos no caminho (Windows)
     try:
         image_data = np.fromfile(path, dtype=np.uint8)
     except OSError:
@@ -607,6 +651,7 @@ def show_images(args):
     if save_dir:
         save_dir.mkdir(parents=True, exist_ok=True)
 
+    # Deteta, guarda o mosaico e mostra cada imagem
     for path in files:
         frame = _read_image(path)
         if frame is None:
@@ -620,6 +665,7 @@ def show_images(args):
                 _make_mosaic(detection["views"]),
             )
 
+        # Teclas: q sai, m/0 mosaico, 1-9 fase, ]/[ seguinte/anterior, outra = próxima imagem
         selected = 0
         while True:
             cv2.imshow("Detecao classica - imagem", _display(detection["views"], selected))
@@ -652,6 +698,7 @@ def show_video(args):
     if not capture.isOpened():
         raise RuntimeError(f"Não foi possível abrir a fonte de vídeo: {args.source}")
 
+    # Conta que máscara resolveu cada frame, para mostrar as percentagens
     selected = 0
     method_counts = {
         "Otsu": 0,
@@ -672,6 +719,7 @@ def show_video(args):
             display = _display(detection["views"], selected)
             _draw_method_percentages(display, method_counts, frame_count)
             cv2.imshow("Detecao classica - video", display)
+            # Mesmas teclas que nas imagens, mas sem parar o vídeo
             key = cv2.waitKey(1) & 0xFF
             if key == ord("q"):
                 break
@@ -701,6 +749,7 @@ def main():
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    # Subcomando "image": uma ou mais imagens/pastas
     image_parser = subparsers.add_parser("image", help="Mostrar imagem(ns) e mascaras")
     image_parser.add_argument("paths", nargs="+", help="Imagem ou pasta de imagens")
     image_parser.add_argument(
@@ -711,6 +760,7 @@ def main():
     add_detection_options(image_parser)
     image_parser.set_defaults(func=show_images)
 
+    # Subcomando "video": webcam (índice) ou ficheiro
     video_parser = subparsers.add_parser("video", help="Mostrar webcam ou ficheiro de video")
     video_parser.add_argument("--source", default="0", help="Indice da webcam ou caminho do video")
     add_detection_options(video_parser)

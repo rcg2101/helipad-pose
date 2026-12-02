@@ -72,6 +72,7 @@ cv.destroyAllWindows()
 if not objpoints:
     raise RuntimeError(f"Não foi detetado o tabuleiro em nenhuma foto de {CALIB_DIR}")
 
+# Método de Zhang: estima K e distorção (k3 fixo a 0) a partir de todas as fotos
 ret, mtx, dist, rvecs, tvecs = cv.calibrateCamera(
     objpoints, imgpoints, size, None, None,
     flags=cv.CALIB_FIX_K3)

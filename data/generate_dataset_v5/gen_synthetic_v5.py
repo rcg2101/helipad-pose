@@ -112,6 +112,7 @@ def att_to_R(roll, pitch, yaw):
 
 
 def R_to_att(R):
+    """Inverso de att_to_R: R do OpenCV -> roll, pitch, yaw (graus)."""
     Rnb = M.T @ R.T @ M
     return {"roll": math.degrees(math.atan2(Rnb[2, 1], Rnb[2, 2])),
             "pitch": math.degrees(-math.asin(max(-1.0, min(1.0, Rnb[2, 0])))),
@@ -128,6 +129,7 @@ def wrap180(a):
 
 
 def rot_err_deg(Ra, Rb):
+    # Ângulo da rotação Ra·Rbᵀ (diferença entre as duas orientações)
     return math.degrees(math.acos(max(-1.0, min(1.0, (np.trace(Ra @ Rb.T) - 1.0) / 2.0))))
 
 
@@ -147,6 +149,7 @@ def solve_pose(img_pts, K, dist, obj):
 
 
 def load_cam():
+    """K da calibração (CALIB) ou, sem ela, uma K ideal a partir do HFOV."""
     if CALIB:
         d = np.load(CALIB)
         iw, ih = (int(v) for v in d["size"]) if "size" in d.files else (WIDTH, HEIGHT)
@@ -161,6 +164,7 @@ def sheet_polygon(rng, shape):
     th = np.linspace(0, 2 * np.pi, 120, endpoint=False)
     sq = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]], float)
     details = {}
+    # Contorno de raio ~1 para cada forma (details guarda os parâmetros sorteados)
     if shape == "square":
         p = sq
     elif shape == "rect":
@@ -193,6 +197,7 @@ def sheet_polygon(rng, shape):
         a = np.arange(4) * np.pi / 2 + angle_offset
         r = radius
         p = np.c_[r * np.cos(a), r * np.sin(a)]
+    # Rotação aleatória e escala para o raio inscrito (distância mínima centro-aresta) ficar igual a outer_radius
     ang = rng.uniform(0, 2 * np.pi)
     p = p @ np.array([[math.cos(ang), -math.sin(ang)], [math.sin(ang), math.cos(ang)]]).T
     e0, d = p, np.roll(p, -1, 0) - p
@@ -208,6 +213,7 @@ def draw_target_texture(S, ppu, paper, ink, ring=True, hs=(1.0, 1.0)):
     """Folha [-S,S]^2 (unidades x), ppu = px por unidade x. Anel 4x..5x e H (ou H deformado)."""
     n = int(round(2 * S * ppu))
     tex = np.full((n, n, 3), paper, np.uint8)
+    # shift=4: coordenadas em 1/16 px para desenhar com precisão sub-pixel
     c, sh = n / 2.0, 4
     k = 1 << sh
     if ring:
@@ -218,6 +224,7 @@ def draw_target_texture(S, ppu, paper, ink, ring=True, hs=(1.0, 1.0)):
 
 
 def noise_field(rng, iw, ih):
+    """Ruído suave em [0,1]: soma de grelhas aleatórias ampliadas (várias escalas)."""
     acc = np.zeros((ih, iw), np.float32)
     for cells, w in ((3, 1.0), (6, 0.6), (12, 0.35), (24, 0.2), (48, 0.1)):
         acc += w * cv2.resize(rng.random((max(2, int(cells * ih / iw)), cells)).astype(np.float32), (iw, ih),
@@ -229,8 +236,10 @@ def noise_field(rng, iw, ih):
 def add_dirt(tex, ppu, rng):
     """Sujidade/terra: manchas suaves, grão e pintas castanhas (tudo ligeiro, escala com DIRT)."""
     n = tex.shape[0]
+    # Manchas suaves (escurece até 18%) + grão
     f = tex.astype(np.float32) * (1 - 0.18 * DIRT * noise_field(rng, n, n))[..., None]
     f += rng.normal(0, 4 * DIRT, (n, n))[..., None]
+    # Pintas de terra: círculos desfocados misturados com castanho
     dirt = np.zeros((n, n), np.float32)
     for _ in range(int(rng.integers(0, int(80 * DIRT) + 1))):
         cv2.circle(dirt, (int(rng.uniform(0, n)), int(rng.uniform(0, n))), max(1, int(rng.uniform(.04, .22) * ppu)),
@@ -244,6 +253,7 @@ def motion_kernel(L, theta_deg):
     """Kernel linear de comprimento L px (sub-pixel por supersampling); None se L < 1."""
     if L < 1.0:
         return None
+    # Desenha a linha numa grelha 8x maior e reduz (média) para ter comprimento sub-pixel
     n, ss = int(2 * math.ceil(L / 2) + 3), 8
     k = np.zeros((n * ss, n * ss), np.float32)
     c = n * ss / 2.0
@@ -257,14 +267,17 @@ def render_target(bg, pose, K, iw, ih, x_m, rng, kernel=None, fake=None, setting
     """Compõe o pad sobre o fundo por homografia. kernel: motion blur só do alvo (câmara parada).
     fake: None | 'noring' | 'wrongH' (falsos alvos para negativos). Devolve (imagem, px por unidade x)."""
     poly = pose["poly"]
+    # upx = px por unidade x na imagem; a textura é desenhada com 1.5x essa resolução
     upx = K[0, 0] * x_m / pose["d"]
     ppu = float(np.clip(1.5 * upx, 6.0, 60.0))
+    # Cores do papel (ligeiramente tingido) e da tinta
     p = int(rng.integers(*PAPER_RANGE))
     paper = tuple(int(np.clip(p * t + rng.integers(-6, 7), 0, 255)) for t in rng.uniform(0.94, 1.04, 3))
     q = int(rng.integers(*INK_RANGE))
     ink = tuple(int(np.clip(q + rng.integers(-8, 9), 0, 255)) for _ in range(3))
     if settings is not None:
         settings.update(paper_bgr=paper, ink_bgr=ink, fake=fake)
+    # Falsos alvos: sem anel ou H com proporções erradas
     S = float(np.abs(poly).max() + 0.2)
     kw = {}
     if fake == "noring":
@@ -276,15 +289,18 @@ def render_target(bg, pose, K, iw, ih, x_m, rng, kernel=None, fake=None, setting
     tex = draw_target_texture(S, ppu, paper, ink, **kw)
     if DIRT > 0:
         tex = add_dirt(tex, ppu, rng)
+    # Máscara com a forma do pad (o resto da textura fica transparente)
     n = tex.shape[0]
     c, sh = n / 2.0, 4
     mask = np.zeros((n, n), np.uint8)
     cv2.fillPoly(mask, [np.round((poly * ppu + c) * (1 << sh)).astype(np.int32)], 255, cv2.LINE_AA, sh)
+    # Homografia textura(px) -> plano do alvo(m) -> imagem: K [r1 r2 t] (plano Z=0)
     s = x_m / ppu
     R, t = pose["R"], pose["t"]
     Mh = K @ np.column_stack([R[:, 0], R[:, 1], t]) @ np.array([[s, 0, -c * s], [0, s, -c * s], [0, 0, 1.0]])
     warped = cv2.warpPerspective(tex, Mh, (iw, ih), flags=cv2.INTER_LINEAR).astype(np.float32)
     alpha = cv2.warpPerspective(mask, Mh, (iw, ih), flags=cv2.INTER_LINEAR).astype(np.float32)[..., None] / 255.0
+    # Composição alfa: fundo*(1-a) + alvo*a
     pm = warped * alpha
     if kernel is not None:  # alvo em movimento: esborrata alvo e máscara (pré-multiplicados), fundo nítido
         pm, alpha = cv2.filter2D(pm, -1, kernel), cv2.filter2D(alpha[..., 0], -1, kernel)[..., None]
@@ -300,14 +316,17 @@ def sample_pose(rng, K, iw, ih, x_m, strat=None, partial=False):
     lo, hi = (-0.10, 1.10) if partial else (0.08, 0.92)
     need = 6 if partial else NUM_KPTS
     for k in range(400):
+        # u01(i): uniforme em [0,1], ou dentro da faixa i do Latin hypercube
         use = strat if (strat is not None and k < 150) else None
         u01 = (lambda i: rng.random()) if use is None else (lambda i: (use[i] + rng.random()) / use[4])
+        # Atitude e distância; rejeita inclinações acima de TILT_CAP
         roll, pitch, yaw = (2 * u01(0) - 1) * ROLL_MAX, (2 * u01(1) - 1) * PITCH_MAX, (2 * u01(2) - 1) * YAW_MAX
         sd = u01(3)
         d = math.exp(math.log(DMIN) + sd * (math.log(DMAX) - math.log(DMIN))) if D_LOG else DMIN + sd * (DMAX - DMIN)
         R = att_to_R(roll, pitch, yaw)
         if R[2, 2] < math.cos(math.radians(TILT_CAP)):
             continue
+        # Centro do H num pixel (u,v) aleatório, à profundidade d
         u, v = rng.uniform(lo * iw, hi * iw), rng.uniform(lo * ih, hi * ih)
         t = np.array([(u - cx) * d / fx, (v - cy) * d / fy, d])
         shape = str(rng.choice(SHAPES))
@@ -315,6 +334,7 @@ def sample_pose(rng, K, iw, ih, x_m, strat=None, partial=False):
         corners = np.c_[poly * x_m, np.zeros(len(poly))]
         if ((R @ corners.T)[2] + d).min() < 0.03:  # pad atrás/muito perto da câmara
             continue
+        # Projeta vértices e anel; exige vértices suficientes dentro da imagem e anel não minúsculo
         rvec = cv2.Rodrigues(R)[0]
         pts, ring = project(P, rvec, t, K), project(RP, rvec, t, K)
         inside = (pts[:, 0] >= 0) & (pts[:, 0] <= iw - 1) & (pts[:, 1] >= 0) & (pts[:, 1] <= ih - 1)
@@ -334,11 +354,13 @@ BASES = [(60, 110, 70), (70, 120, 90), (110, 110, 110), (150, 150, 150), (90, 95
 
 
 def hsv2bgr(h, s_, v):
+    # Vetores H, S, V -> lista de cores BGR
     return cv2.cvtColor(np.dstack([np.clip(h, 0, 179), np.clip(s_, 0, 255), np.clip(v, 0, 255)]).astype(np.uint8),
                         cv2.COLOR_HSV2BGR).reshape(-1, 3)
 
 
 def noise_bg(rng, iw, ih, pxmm=1.0):
+    """Chão genérico: cor base modulada por ruído suave, grão e algumas fendas."""
     base = np.array(BASES[int(rng.integers(len(BASES)))], np.float32) + rng.normal(0, 12, 3)
     n1, n2 = noise_field(rng, iw, ih), noise_field(rng, iw, ih)
     img = base[None, None, :] * (0.55 + 0.9 * n1[..., None]) * (0.9 + 0.2 * n2[..., None] * rng.uniform(.3, 1, 3))
@@ -393,11 +415,13 @@ WORDS = ("HELIPAD HOME HOUSE HOTEL HALL HANGAR HIGH ABANICO HELLO HEIGHT EXIT PA
 
 def text_bg(rng, iw, ih, pxmm):
     """Página/placa com texto (muitas palavras com H) e, às vezes, um H grande isolado, sem círculo."""
+    # Fundo claro com texto escuro (80%) ou o contrário
     light = rng.random() < 0.8
     bg_c, fg_c = (rng.integers(170, 250), rng.integers(0, 70)) if light else (rng.integers(10, 80), rng.integers(180, 255))
     img = np.clip(bg_c + rng.normal(0, 4, (ih, iw, 3)), 0, 255).astype(np.uint8)
     fg = (int(fg_c),) * 3
     font = [FONT, cv2.FONT_HERSHEY_DUPLEX, cv2.FONT_HERSHEY_COMPLEX, cv2.FONT_HERSHEY_TRIPLEX][int(rng.integers(4))]
+    # Letras com 4-40 mm de altura; enche a imagem linha a linha com palavras
     th1 = cv2.getTextSize("H", font, 1.0, 1)[0][1]
     hpx = float(np.clip(rng.uniform(4, 40) * pxmm, 8, 160))
     sc, thick = hpx / th1, max(1, int(round(hpx / th1 * rng.uniform(1, 2))))
@@ -413,6 +437,7 @@ def text_bg(rng, iw, ih, pxmm):
         big = float(np.clip(rng.uniform(30, 150) * pxmm, 40, 0.6 * ih)) / th1
         cv2.putText(img, "H", (int(rng.uniform(0, iw * .8)), int(rng.uniform(ih * .3, ih))), font, big, fg,
                     max(2, int(big * 1.5)), cv2.LINE_AA)
+    # Página ligeiramente rodada
     R = cv2.getRotationMatrix2D((iw / 2, ih / 2), float(rng.uniform(-20, 20)), 1.0)
     return cv2.warpAffine(img, R, (iw, ih), borderMode=cv2.BORDER_REFLECT)
 
@@ -428,7 +453,8 @@ def make_bg(rng, files, iw, ih, pxmm, kind=None, settings=None):
 
 
 def photo_bg(rng, files, iw, ih, settings=None):
-    for _ in range(10):
+    """Recorte aleatório (30-100%, proporção da imagem) de uma foto, às vezes espelhado."""
+    for _ in range(10):  # até 10 tentativas (fotos ilegíveis ou pequenas demais)
         path = files[int(rng.integers(len(files)))]
         im = cv2.imread(str(path))
         if im is None:
@@ -455,6 +481,7 @@ def draw_confusers(img, rng, n, settings=None):
     ih, iw = img.shape[:2]
     entries = []
     for _ in range(n):
+        # Tipo, cor, centro, raio e espessura aleatórios; entry guarda tudo para o settings
         kind = ("ring", "ellipse", "rect", "letter", "bars")[int(rng.integers(5))]
         col = tuple(int(v) for v in np.clip(rng.integers(0, 255) + rng.integers(-20, 21, 3), 0, 255))
         c, r = (int(rng.uniform(0, iw)), int(rng.uniform(0, ih))), int(rng.uniform(15, 0.35 * iw))
@@ -496,6 +523,7 @@ def add_occluder(img, pts, upx, rng, settings=None):
     """Mancha sobre um vértice aleatório; devolve a máscara (para marcar v=1)."""
     ih, iw = img.shape[:2]
     mask = np.zeros((ih, iw), np.uint8)
+    # Centro perto de um vértice ao acaso; tamanho 0.4-1.6 unidades x
     cx, cy = pts[int(rng.integers(len(pts)))] + rng.normal(0, 0.4 * upx, 2)
     ax, ay = (int(max(2, v * upx)) for v in rng.uniform(0.4, 1.6, 2))
     is_ellipse = bool(rng.random() < 0.5)
@@ -519,6 +547,7 @@ def photometric(img, rng, sess, upx=10.0, settings=None, blurred=False):
     """Luz (gradiente, sombra, exposição, gama), desfocagem da lente, ruído do sensor, sem JPEG."""
     ih, iw = img.shape[:2]
     f = img.astype(np.float32) / 255.0
+    # Gradiente de luz linear numa direção aleatória
     ang = rng.uniform(0, 2 * math.pi)
     yy, xx = np.mgrid[-1:1:ih * 1j, -1:1:iw * 1j]
     gradient = rng.uniform(0, LIGHT_GRADIENT)
@@ -532,9 +561,11 @@ def photometric(img, rng, sess, upx=10.0, settings=None, blurred=False):
         f *= (1.0 - opacity * cv2.GaussianBlur(sh, (0, 0), shadow_blur))[..., None]
         shadow_settings = dict(opacity=round(float(opacity), 3), blur_px=round(shadow_blur, 1),
                                vertices_px=vertices.tolist())
+    # Exposição da sessão com variação por imagem
     gain = sess["gain"] * math.exp(rng.normal(0, LIGHT_GAIN_IMG))
     if blurred and BLUR_EXPO_MAX:  # auto-exposição: com blur o branco não satura (senão o clip corta as rampas e o H fica nítido mas deformado)
         gain = min(gain, BLUR_EXPO_MAX / float(np.percentile(f * sess["cast"], 99.5)))
+    # Ganho, tom de cor e gama; recorta a [0,1]
     gamma = rng.uniform(*GAMMA)
     out = (np.clip(f * gain * sess["cast"], 0, 1) ** gamma) * 255
     lens_blur = 0.0
@@ -553,11 +584,13 @@ def photometric(img, rng, sess, upx=10.0, settings=None, blurred=False):
 # ---------------------------------------- labels e overlay ---------------------------------------------
 def make_label(pts, inside, occ, ring, iw, ih, v0):
     """Linha YOLO-pose: caixa = envolvente do ANEL (+3%, cortada à imagem); v=0 fora da imagem ou se v0."""
+    # Caixa: envolvente do anel com margem de 3%, normalizada (cx, cy, w, h)
     x0, y0 = ring.min(0)
     x1, y1 = ring.max(0)
     mw, mh = 0.03 * (x1 - x0), 0.03 * (y1 - y0)
     x0, y0, x1, y1 = max(0.0, x0 - mw), max(0.0, y0 - mh), min(float(iw), x1 + mw), min(float(ih), y1 + mh)
     tok = [f"{(x0 + x1) / 2 / iw:.6f}", f"{(y0 + y1) / 2 / ih:.6f}", f"{(x1 - x0) / iw:.6f}", f"{(y1 - y0) / ih:.6f}"]
+    # Keypoints (x, y, v): v=2 visível, v=1 ocluído, v=0 fora/não anotado (coordenadas a 0)
     vis = []
     for (x, y), ins in zip(pts, inside):
         v = 0 if (v0 or not ins) else (1 if occ is not None and occ[int(round(y)), int(round(x))] > 0 else 2)
@@ -571,6 +604,7 @@ def debug_overlay(img, pose, vis, line, K, x_m, info=""):
     contorno entre keypoints anotados consecutivos, caixa do label; eixos N/E/D e atitude vêm da pose."""
     o = img.copy()
     ih, iw = o.shape[:2]
+    # Lê de volta o label (desnormaliza) e desenha contorno e keypoints
     v = [float(s) for s in line.split()]
     kp = np.array(v[5:]).reshape(-1, 3) * (iw, ih, 1)
     for i in range(len(kp)):
@@ -584,8 +618,10 @@ def debug_overlay(img, pose, vis, line, K, x_m, info=""):
             cv2.putText(o, str(i), (c[0] + 4, c[1] - 4), FONT, 0.5, (255, 0, 255), 1, cv2.LINE_AA)
         else:
             cv2.circle(o, c, 4, (160, 160, 160), 1, cv2.LINE_AA)
+    # Caixa do label (azul)
     bx, by, bw, bh = v[1] * iw, v[2] * ih, v[3] * iw, v[4] * ih
     cv2.rectangle(o, (int(bx - bw / 2), int(by - bh / 2)), (int(bx + bw / 2), int(by + bh / 2)), (255, 0, 0), 1)
+    # Eixos N (= -Y do alvo), E (= X) e D (= Z) com 3x de comprimento, a partir do centro
     L = 3 * x_m
     ax = project(np.array([[0, 0, 0], [0, -L, 0], [L, 0, 0], [0, 0, L]], dtype=np.float64), pose["rvec"], pose["t"], K)
     o0 = tuple(int(c) for c in np.round(ax[0]))
@@ -593,6 +629,7 @@ def debug_overlay(img, pose, vis, line, K, x_m, info=""):
         qq = tuple(int(c) for c in np.round(q))
         cv2.arrowedLine(o, o0, qq, col, 2, cv2.LINE_AA, tipLength=0.2)
         cv2.putText(o, name, (qq[0] + 4, qq[1] + 4), FONT, 0.6, col, 2, cv2.LINE_AA)
+    # Barra de texto com atitude e altitude
     a = pose["attitude"]
     txt = f"roll {a['roll']:+.0f} pitch {a['pitch']:+.0f} yaw {a['yaw']:+.0f} | alt {-pose['pos_ned'][2]:.2f} m | {info}"
     (tw, th), _ = cv2.getTextSize(txt, FONT, 0.6, 1)
@@ -603,6 +640,7 @@ def debug_overlay(img, pose, vis, line, K, x_m, info=""):
 
 # -------------------------------------------- generate -------------------------------------------------
 def progress_line(completed, total, elapsed):
+    """Barra de progresso em texto com tempo decorrido e estimativa do restante."""
     percent = completed / total if total else 1.0
     filled = int(30 * percent)
     remaining = (elapsed * (total - completed) / completed) if completed else None
@@ -621,6 +659,7 @@ def generate():
     rng = np.random.default_rng(SEED)
     K, iw, ih = load_cam()
     x_m = X_CM / 100.0
+    # Pastas de saída e meta.json com câmara, modelo 3D e parâmetros de amostragem
     out = Path(OUT_DIR)
     for sub in ("images", "labels", "poses"):
         (out / sub / SPLIT).mkdir(parents=True, exist_ok=True)
@@ -634,6 +673,7 @@ def generate():
                   "R_ned<-corpo=Rz(yaw)Ry(pitch)Rx(roll); X_cam=R@X_alvo+t, alvo T=(E,-N,D)",
         "seed": SEED}, indent=2))
 
+    # Fotos de fundo, índices dos negativos e permutações do Latin hypercube
     bgs = sorted(p for p in Path(BACKGROUNDS).rglob("*") if p.suffix.lower() in {".jpg", ".jpeg", ".png"}) if BACKGROUNDS else []
     n_neg = int(round(N_IMAGES * NEG_FRAC))
     neg_idx = set(rng.choice(N_IMAGES, n_neg, replace=False).tolist()) if n_neg else set()
@@ -645,6 +685,7 @@ def generate():
     last_progress_at = started_at
 
     def report_progress(completed, force=False):
+        # Atualiza a barra no máximo 1x por segundo (\r no terminal, linha nova num log)
         nonlocal last_progress_at
         now = time.monotonic()
         if not force and completed < N_IMAGES and now - last_progress_at < 1.0:
@@ -658,6 +699,7 @@ def generate():
     report_progress(0, force=True)
 
     for i in range(N_IMAGES):
+        # Sessão = bloco de imagens com a mesma exposição e tom de cor (como um voo)
         s = i * SESSIONS // N_IMAGES
         if s != cur:
             cur, sess = s, {"gain": math.exp(rng.uniform(math.log(LIGHT_GAIN[0]), math.log(LIGHT_GAIN[1]))),
@@ -668,6 +710,7 @@ def generate():
         sampled_pose = None
         settings = {"has_h": i not in neg_idx, "background": {}, "confusers": []}
 
+        # --- Negativo: fundo + confusores, ou falso alvo; label vazio ---
         if i in neg_idx:
             fk = sample_pose(rng, K, iw, ih, x_m) if rng.random() < HARD_NEG_FRAC else None
             sampled_pose = fk
@@ -688,6 +731,7 @@ def generate():
             settings["occlusion"] = None
             img = photometric(bg, rng, sess, upx, settings.setdefault("photometric", {}))
             st["neg"] += 1
+        # --- Positivo: pose -> fundo -> alvo -> blur -> oclusão -> label -> fotometria ---
         else:
             strat = tuple(int(perms[k][jpos]) for k in range(4)) + (n_pos,)
             jpos += 1
@@ -720,6 +764,7 @@ def generate():
                                      kernel=None if whole else kern, settings=settings["target"])
             if whole:
                 img = cv2.filter2D(img, -1, kern, borderType=cv2.BORDER_REFLECT)
+            # Oclusão de um vértice e label (v0: zera os keypoints se o blur for grande)
             settings["occlusion"] = {}
             occ = add_occluder(img, pose["pts"], upx, rng, settings["occlusion"]) if rng.random() < OCC_PROB else None
             if occ is None:
@@ -727,12 +772,14 @@ def generate():
             v0 = BLUR_V0_ABOVE_X is not None and blur_x > BLUR_V0_ABOVE_X
             line, vis = make_label(pose["pts"], pose["inside"], occ, pose["ring"], iw, ih, v0)
             img = photometric(img, rng, sess, upx, settings.setdefault("photometric", {}), kern is not None)
+            # Contadores para o resumo final
             st["pos"] += 1
             st["partial"] += int(pose["inside"].sum() < NUM_KPTS)
             st["occ"] += int(occ is not None and 1 in vis)
             st["blur"] += int(blur_x * upx >= 1.0)
             st["v0"] += int(v0)
 
+        # Resumo da pose para o settings (também nos falsos alvos)
         if sampled_pose is not None:
             settings["pose"] = dict(
                 attitude_deg=sampled_pose["attitude"],
@@ -747,6 +794,7 @@ def generate():
                 keypoints_visible=int(np.count_nonzero(np.array(vis) > 0)) if vis is not None else None,
                 keypoints_zeroed_by_blur=bool(v0),
                 relaxed=sampled_pose["relaxed"])
+        # Grava imagem (JPEG de qualidade 40-95), label, pose real e overlay de debug
         quality = int(rng.integers(40, 96))
         settings["jpeg_quality"] = quality
         cv2.imwrite(str(out / "images" / SPLIT / f"{name}.jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, quality])
@@ -773,6 +821,7 @@ def generate():
 
 # ---------------------------------------- verify (debug) -----------------------------------------------
 def hist_report(title, vals, lo, hi, nb, log=False, unit=""):
+    """Histograma em texto; devolve True se nenhuma faixa tiver menos de metade da média."""
     vals = np.asarray(vals, dtype=float)
     edges = np.geomspace(lo, hi, nb + 1) if log else np.linspace(lo, hi, nb + 1)
     cnt, _ = np.histogram(vals, bins=edges)
@@ -783,6 +832,7 @@ def hist_report(title, vals, lo, hi, nb, log=False, unit=""):
 
 
 def verify():
+    """Confirma, para cada imagem com H, que JSON, caixa, keypoints e PnP batem certo com a pose real."""
     out = Path(OUT_DIR)
     meta = json.loads((out / "meta.json").read_text())
     K, (iw, ih) = np.array(meta["K"]), meta["image_size"]
@@ -799,6 +849,7 @@ def verify():
         lines = [l for l in (out / "labels" / SPLIT / f"{name}.txt").read_text().splitlines() if l.strip()]
         if not lines:
             continue
+        # Label lido do disco e pose real do JSON
         v = np.array(lines[0].split(), dtype=float)
         kp = v[5:].reshape(-1, 3)
         px, vis = kp[:, :2] * [iw, ih], kp[:, 2] > 0
@@ -821,6 +872,7 @@ def verify():
                 r["e_rot"], r["e_t"] = rot_err_deg(cv2.Rodrigues(sol[0])[0], R), float(np.linalg.norm(sol[1] - t) * 1000)
         r["x_px"] = K[0, 0] * x_m / t[2]
         rows.append(r)
+    # Contagens de falhas por verificação
     n = len(rows)
     a = lambda k: np.array([r[k] for r in rows])
     ok_rot = a("e_rot")[~np.isnan(a("e_rot")) & (a("e_rot") <= TOL_ROT_DEG)]
@@ -839,6 +891,7 @@ def verify():
     bl = np.array([r["js"]["blur_px"] for r in rows])
     print(f"  Motion blur: {int((bl >= 1).sum())} imagens com ≥1 px (máx {bl.max():.1f} px); "
           f"formas do pad: " + ", ".join(f"{s}={sum(r['js']['pad_shape'] == s for r in rows)}" for s in SHAPES))
+    # Cobertura: atitudes e distâncias bem espalhadas? H demasiado pequeno para a rede?
     print("\nCOBERTURA")
     good = True
     for k, m in (("roll", smp["roll_max"]), ("pitch", smp["pitch_max"]), ("yaw", smp["yaw_max"])):

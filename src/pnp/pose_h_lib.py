@@ -143,13 +143,16 @@ def estimate_pose(pts2d, conf, K, dist, conf_thr=0.5, min_pts=4):
 def track_viterbi(cands_seq, lam=0.02):
     """Aplica o algoritmo de Viterbi para escolher a melhor sequência de poses
     ao longo do tempo, minimizando o erro de reprojeção e saltos bruscos de rotação."""
+    # Só os frames com candidatos entram na cadeia
     idx = [i for i, c in enumerate(cands_seq) if c]
     choice = [None] * len(cands_seq)
     if not idx:
         return choice
+    # Custo acumulado de cada candidato do primeiro frame = o seu erro de reprojeção
     cost = [c["reproj_px"] for c in cands_seq[idx[0]]]
     back = []
     for a, b in zip(idx[:-1], idx[1:]):
+        # Para cada candidato de b: melhor antecessor em a (custo + lam * salto de rotação)
         new, bp = [], []
         for cb in cands_seq[b]:
             tr = [cost[j] + lam * rot_error_deg(ca["R"], cb["R"])
@@ -159,6 +162,7 @@ def track_viterbi(cands_seq, lam=0.02):
             new.append(tr[j] + cb["reproj_px"])
         cost = new
         back.append(bp)
+    # Volta para trás a partir do melhor custo final
     k = int(np.argmin(cost))
     for f in range(len(idx) - 1, -1, -1):
         choice[idx[f]] = k

@@ -20,6 +20,7 @@ OUTPUT_DIR = Path(__file__).resolve().parent / "blur_lab_dataset"
 
 
 def _settings_lines(settings):
+    # Uma linha de texto por grupo de parâmetros: pose, pad, fundo, confusores, blur, oclusão, luz
     lines = []
     pose = settings.get("pose")
     if pose:
@@ -94,6 +95,7 @@ def _settings_lines(settings):
 
 
 def _draw_settings(image, lines):
+    # Painel preto no topo com as linhas de texto
     line_height = 19
     panel_height = 10 + line_height * len(lines)
     cv2.rectangle(image, (0, 0), (image.shape[1], panel_height), (0, 0, 0), -1)
@@ -119,6 +121,7 @@ def annotate_images():
     if not images:
         raise FileNotFoundError(f"No generated images found in {image_dir}")
 
+    # Sobrepõe a cada imagem os parâmetros com que foi gerada (lidos do settings/*.json)
     for index, image_path in enumerate(images, 1):
         image = cv2.imread(str(image_path))
         if image is None:

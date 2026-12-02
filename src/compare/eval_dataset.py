@@ -114,12 +114,14 @@ def correr():
     linhas, limpas, excluidas = [], [], 0
 
     def juntar(nome_img, detetor, teste, nivel, gt, pts, conf):
+        # Uma linha da tabela: dados da imagem + resultado do avaliar()
         info = {} if gt is None else {"distancia": gt["distancia"], "blur_x": gt["blur_x"], "limpa": gt["limpa"],
                                       "n_tapados": int((gt["vis"] == 1).sum()),
                                       "inclinacao": np.abs(gt["att"][:2]).max()}   # maior de |roll|, |pitch|
         linhas.append({"imagem": nome_img, "detetor": detetor, "teste": teste, "nivel": nivel,
                        "com_h": gt is not None, **info, **avaliar(pts, conf, gt, K, dist)})
 
+    # Split natural: anotado (só PnP) + os dois detetores em cada imagem
     imagens = sorted((DATASET / "images" / SPLIT).glob("*.jpg"))
     if not imagens:
         raise FileNotFoundError(f"Sem imagens em {DATASET} (corre o make_test_split.py)")
@@ -164,6 +166,7 @@ def pct(grupo, colunas=("detetado", "pos_ok", "correta")):
 
 def distancia_max(taxas, minimo, fx, d_ultima):
     """Fim do primeiro troço contínuo de intervalos (do perto para o longe) com taxa >= minimo."""
+    # Primeiro intervalo acima do mínimo e avança enquanto continuar acima
     ok = (taxas >= minimo).to_numpy()
     if not ok.any():
         return {"ate_m": "-", "largura_H_px": "-"}
@@ -202,6 +205,7 @@ def relatorio(df):
         mostrar("'Posição certa, orientação errada': nº de imagens (as colunas não se excluem)", causas)
     if h.espelhada.any():
         mostrar("Numeração espelhada (nº de imagens)", h.groupby("detetor").espelhada.sum())
+    # Erros em todas as imagens com pose e só nas comuns aos três (comparação justa)
     erros = ["e_pos_cm", "e_pos_pct", "e_ned_cm", "e_alt_cm", "e_rot", "e_roll", "e_pitch", "e_yaw"]
     com_pose = h[h.pose.astype(bool)]
     comuns = com_pose.groupby("imagem").detetor.nunique()
@@ -218,6 +222,7 @@ def relatorio(df):
     mostrar("Imagens sem H: % de falsos positivos", pct(neg.groupby("detetor"), ("detetado", "pose")))
 
     # 2. Distância máxima: em todas as imagens e só nas limpas, para não a confundir com blur e oclusão
+    # 8 intervalos de distância em escala log
     fx = json.loads((DATASET / "meta.json").read_text(encoding="utf-8"))["K"][0][0]
     limites = np.geomspace(h.distancia.min(), h.distancia.max(), 9)
     h["bin"] = pd.cut(h.distancia, limites, include_lowest=True)
@@ -252,8 +257,10 @@ def figura(df, h, limites):
     estilos = {"classico": ("#257de0", "-", "Clássico"), "yolo": ("#f47230", "-", "YOLO"),
                "anotado": ("#8a8a8a", "--", "Anotado (só PnP)")}
     medidas = [("detetado", "Detetado (%)"), ("pos_ok", "Posição certa (%)"), ("correta", "Pose correta (%)")]
+    # Centro geométrico de cada intervalo de distância (eixo log)
     centros = pd.Series(np.sqrt(limites[:-1] * limites[1:]), index=h["bin"].cat.categories)
     fig, eixos = plt.subplots(3, 3, figsize=(12, 9), sharey=True)
+    # Coluna 0: taxa por distância; colunas 1-2: taxa por nível de blur e de oclusão
     for linha, (coluna, titulo) in zip(eixos, medidas):
         for detetor, (cor, traco, rotulo) in estilos.items():
             estilo = dict(color=cor, linestyle=traco, linewidth=2, marker="o", markersize=5, label=rotulo)
@@ -267,6 +274,7 @@ def figura(df, h, limites):
         linha[0].set_xscale("log")
         linha[0].minorticks_off()
         linha[0].set_xticks([0.2, 0.5, 1, 2, 5], ["0.2", "0.5", "1", "2", "5"])
+    # Rótulos, escala e estilo comuns
     for eixo, nome in zip(eixos[-1], ("Distância (m), imagens limpas", "Motion blur (larguras de traço)",
                                       "Vértices tapados")):
         eixo.set_xlabel(nome)

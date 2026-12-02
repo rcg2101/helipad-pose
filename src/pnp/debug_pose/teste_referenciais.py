@@ -71,6 +71,7 @@ def angulo_topo_imagem(uv):
 
 
 def desenhar(nome, uv, out, texto):
+    """H projetado com os vértices numerados, eixos do PnP e texto."""
     img = np.full((HEIGHT, WIDTH, 3), 235, np.uint8)
     cv.fillPoly(img, [np.round(uv).astype(np.int32)], (40, 40, 40))
     for i, p in enumerate(uv):
@@ -88,6 +89,7 @@ def desenhar(nome, uv, out, texto):
 
 
 def comparar(att, pos, uv):
+    """PnP sobre os pontos projetados; devolve o resultado e os erros máximos de atitude (°) e posição (mm)."""
     out = P.estimate_pose(uv, np.ones(12), K, DIST)
     if not out["success"]:
         return out, np.inf, np.inf
@@ -123,6 +125,7 @@ casos = [
      lambda uv: uv.mean(0)[0] > cx + 50, "H à direita (a câmara olha para a esquerda)"),
     ("misto", (10, -15, 40), (0.03, 0.06, -0.24), lambda uv: True, "(só compara com o PnP)"),
 ]
+# Para cada caso: a imagem faz sentido? o PnP recupera a atitude, a posição e a altitude?
 for nome, att, pos, teste, esperado in casos:
     uv = projetar(att, pos)
     out, e_att, e_pos = comparar(att, pos, uv)
@@ -142,6 +145,7 @@ rng = np.random.default_rng(SEED)
 e_att_max = e_pos_max = e_alt_max = 0.0
 n = 0
 while n < N_ALEATORIAS:
+    # Atitude aleatória (rejeita inclinação > 65°) e distância uniforme em log
     att = (rng.uniform(-55, 55), rng.uniform(-55, 55), rng.uniform(-89, 89))
     Rnb = R_ned_frd(*att)
     if math.degrees(math.acos(Rnb[2, 2])) > 65:
@@ -153,6 +157,7 @@ while n < N_ALEATORIAS:
     pos = -d * ray_ned
     if pos[2] >= -0.05:                     # câmara tem de estar acima do chão
         continue
+    # Guarda o pior erro de todas as poses
     uv = projetar(att, pos)
     out, e_att, e_pos = comparar(att, pos, uv)
     e_att_max = max(e_att_max, e_att)
@@ -204,6 +209,7 @@ FLIP = [5, 4, 3, 2, 1, 0, 11, 10, 9, 8, 7, 6]
 rng = np.random.default_rng(SEED + 1)
 n_flag_certa = n_flag_esp = n_aceite_esp = 0
 N4 = 500
+# Numeração certa nunca deve ser marcada; a espelhada deve ser sempre marcada e rejeitada
 for _ in range(N4):
     att = (rng.uniform(-45, 45), rng.uniform(-45, 45), rng.uniform(-89, 89))
     uv = projetar(att, -0.4 * (R_ned_frd(*att) @ CAM_FROM_FRD.T @ np.array([0, 0, 1.0])))

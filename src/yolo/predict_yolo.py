@@ -38,6 +38,7 @@ RUN_NAME = f"{modelo}_{IMAGE_SIZE}_{str(CONFIDENCE).replace('.', '')}_{MAX_DETEC
 
 
 def main() -> None:
+    # Confirma os pesos e não deixa reescrever uma pasta de resultados
     if not MODEL_PATH.is_file():
         raise FileNotFoundError(f"Model weights not found: {MODEL_PATH}")
 
@@ -48,6 +49,7 @@ def main() -> None:
             "Choose a new RUN_NAME."
         )
 
+    # Inferência e (opcionalmente) imagem/vídeo anotado em PROJECT/RUN_NAME
     model = YOLO(str(MODEL_PATH))
     model.predict(
         source=SOURCE,

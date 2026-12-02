@@ -11,6 +11,7 @@ MODEL_PATH = ROOT / "src" / "yolo" / "pretrained" / "yolo26n-pose.pt" # pesos ba
 RUN_NAME = "y26n-7-db-2" # nome do run: modelo-num-basededados-num
 
 def main() -> None:
+    # Confirma ficheiros e não deixa reescrever um treino já feito
     if not DATA_YAML.is_file():
         raise FileNotFoundError(f"Dataset YAML not found: {DATA_YAML}")
     if not MODEL_PATH.is_file():
@@ -23,6 +24,7 @@ def main() -> None:
             "Choose a new RUN_NAME."
         )
 
+    # Fine-tuning a partir dos pesos pré-treinados; para se não melhorar em 30 épocas
     model = YOLO(str(MODEL_PATH))
     model.train(
         data=str(DATA_YAML),
@@ -41,6 +43,8 @@ def main() -> None:
         amp=True,
         # DGX ------
         seed=0,
+        # Aumentos de dados: espelho horizontal, escala, translação, cor e mosaico;
+        # sem rotações nem perspetiva (o gerador já as cobre)
         fliplr=0.5,
         flipud=0.0,
         degrees=0.0,
@@ -52,7 +56,7 @@ def main() -> None:
         hsv_v=0.4,
         mosaic=1.0,
         close_mosaic=10,
-        max_det=1,
+        max_det=1,          # só há um H por imagem
     )
 
     run_dir = Path(model.trainer.save_dir)

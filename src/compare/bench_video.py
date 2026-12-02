@@ -64,6 +64,7 @@ def medir(config, video):
     cam = np.load(CAMERA)
     K, dist = cam["K"], cam["dist"]
 
+    # Primeiro frame: confirma que o vídeo tem a resolução da calibração e aquece o detetor
     cap = cv.VideoCapture(str(video))
     ok, frame = cap.read()
     if not ok:
@@ -132,6 +133,7 @@ def main(video):
     RESULTS.mkdir(exist_ok=True)
     for antigo in RESULTS.glob("video_*"):       # não misturar com corridas anteriores
         antigo.unlink()
+    # Uma configuração de cada vez, cada uma num processo filho (salta a GPU se não houver CUDA)
     import torch
     resumos = []
     for config, (_, device) in CONFIGS.items():
@@ -146,6 +148,7 @@ def main(video):
         # gravado a cada configuração: se a seguinte falhar, as anteriores não se perdem
         tabela = pd.DataFrame(resumos).set_index("config")
         tabela.to_csv(RESULTS / "video_resumo.csv", float_format="%.2f")
+    # Resumo legível no terminal (a tabela completa fica no CSV)
     colunas_legiveis = {
         "fps": "FPS",
         "latencia_media_ms": "Latência média (ms)",
