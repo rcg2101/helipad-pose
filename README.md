@@ -1,6 +1,6 @@
 # helipad-pose
 
-## ⚠️ Dados e modelo importantes
+## Dados e modelo importantes
 
 - **Dataset mais recente (`dataset_v5`):** [descarregar do Google Drive](https://drive.google.com/drive/folders/10kpusZyz-R_mvSOyx_Gvg5CJPHMVcooU?usp=sharing). Depois de o descarregar, colocar a pasta em `data/dataset_v5/`, de modo a que exista `data/dataset_v5/data.yaml` (e as pastas `images/` e `labels/`).
 - **Melhores pesos do treino `y26n-2-db-3`:** `src/yolo/runs/train/y26n-2-db-3/weights/best.pt`.
